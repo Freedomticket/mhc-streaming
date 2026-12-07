@@ -201,10 +201,26 @@ model Stream {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   views        View[]
   streamEvents StreamEvent[]
+  chatMessages ChatMessage[]
 
   @@index([userId])
   @@index([status])
   @@index([scheduledFor])
+}
+
+// Live chat messages persisted per stream
+model ChatMessage {
+  id        String   @id @default(cuid())
+  streamId  String
+  userId    String
+  username  String
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  stream Stream @relation(fields: [streamId], references: [id], onDelete: Cascade)
+
+  @@index([streamId])
+  @@index([createdAt])
 }
 
 model Video {

@@ -40,20 +40,54 @@ app.post('/api/premium/generate/artwork', async (req, res) => {
       );
     }
     
-    // Mock AI generation (in production, integrate with DALL-E, Midjourney, etc.)
+    // AI image generation: integrate with self-hosted Stable Diffusion or open-source model
+    // when ARTWORK_GEN_URL env var is set; otherwise returns a queued status so the
+    // client polls GET /api/premium/artwork/:id — no external cloud dependency.
+    const artworkId = `artwork_${Date.now()}`;
+    const genUrl = process.env.ARTWORK_GEN_URL;
+
+    if (genUrl) {
+      // Forward to self-hosted diffusion endpoint (cloud-independent, offline-survivable)
+      try {
+        const genRes = await fetch(`${genUrl}/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, style: style || 'realistic', dimensions: dimensions || '1024x1024' }),
+        });
+        const genData = await genRes.json() as { url?: string; error?: string };
+        if (!genRes.ok || !genData.url) throw new Error(genData.error || 'Generation failed');
+
+        const artwork = {
+          id: artworkId,
+          artistId,
+          prompt,
+          style: style || 'realistic',
+          dimensions: dimensions || '1024x1024',
+          url: genData.url,
+          status: 'COMPLETED',
+          createdAt: new Date().toISOString(),
+        };
+        console.log('Generated artwork via self-hosted model:', artwork.id);
+        return res.json(successResponse(artwork));
+      } catch (genErr) {
+        console.error('Self-hosted artwork generation failed:', genErr);
+        // fall through to queued response
+      }
+    }
+
+    // No generator configured yet — return queued status (not a fake URL)
     const artwork = {
-      id: `artwork_${Date.now()}`,
+      id: artworkId,
       artistId,
       prompt,
       style: style || 'realistic',
       dimensions: dimensions || '1024x1024',
-      url: `https://placeholder.com/artwork_${Date.now()}.png`,
-      status: 'COMPLETED',
+      url: null,
+      status: 'QUEUED',
+      message: 'Artwork generation requires ARTWORK_GEN_URL to be configured. Set it to a self-hosted Stable Diffusion endpoint.',
       createdAt: new Date().toISOString(),
     };
-    
-    console.log('Generated artwork:', artwork);
-    
+    console.log('Artwork queued (no generator configured):', artworkId);
     res.json(successResponse(artwork));
   } catch (error) {
     console.error('Generate artwork error:', error);

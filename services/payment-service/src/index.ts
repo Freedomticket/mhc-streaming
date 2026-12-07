@@ -89,6 +89,20 @@ app.post('/api/payments/subscribe', async (req, res) => {
       );
     }
     
+    // Look up user to check founder status
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(
+        errorResponse({ code: ERROR_CODES.USER_NOT_FOUND, message: 'User not found' })
+      );
+    }
+
+    // Apply 50% permanent founder discount
+    const isFounder = (user as any).isFounder === true;
+    const basePrice = tierConfig.price; // already in cents
+    const finalPrice = isFounder ? Math.round(basePrice * 0.5) : basePrice;
+    const priceLabel = isFounder ? `${tier} (Founder 50% off)` : `${tier} Subscription`;
+
     // For development: just update the database without Stripe
     if (!stripe) {
       const subscription = await prisma.subscription.upsert({
@@ -96,7 +110,7 @@ app.post('/api/payments/subscribe', async (req, res) => {
         update: {
           tier,
           status: 'ACTIVE',
-          amount: tierConfig.price,
+          amount: finalPrice,
           currentPeriodStart: new Date(),
           currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
         },
@@ -104,23 +118,23 @@ app.post('/api/payments/subscribe', async (req, res) => {
           userId,
           tier,
           status: 'ACTIVE',
-          amount: tierConfig.price,
+          amount: finalPrice,
           currentPeriodStart: new Date(),
           currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         },
       });
-      
-      return res.json(successResponse({ subscription, message: 'Subscription activated (dev mode)' }));
+
+      return res.json(successResponse({
+        subscription,
+        isFounder,
+        finalPrice,
+        message: isFounder
+          ? 'Subscription activated (dev mode) — Founder 50% discount applied'
+          : 'Subscription activated (dev mode)',
+      }));
     }
-    
-    // Production: Create Stripe checkout session
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      return res.status(HTTP_STATUS.NOT_FOUND).json(
-        errorResponse({ code: ERROR_CODES.USER_NOT_FOUND, message: 'User not found' })
-      );
-    }
-    
+
+    // Production: Create Stripe checkout session with founder discount applied
     const session = await stripe.checkout.sessions.create({
       customer_email: user.email,
       payment_method_types: ['card'],
@@ -128,10 +142,12 @@ app.post('/api/payments/subscribe', async (req, res) => {
         price_data: {
           currency: 'usd',
           product_data: {
-            name: `${tier} Subscription`,
-            description: tierConfig.features.join(', '),
+            name: priceLabel,
+            description: isFounder
+              ? `Permanent 50% founding artist discount — ${tierConfig.features.join(', ')}`
+              : tierConfig.features.join(', '),
           },
-          unit_amount: tierConfig.price,
+          unit_amount: finalPrice,
           recurring: {
             interval: 'month',
           },
@@ -144,10 +160,11 @@ app.post('/api/payments/subscribe', async (req, res) => {
       metadata: {
         userId,
         tier,
+        isFounder: String(isFounder),
       },
     });
-    
-    res.json(successResponse({ sessionId: session.id, url: session.url }));
+
+    res.json(successResponse({ sessionId: session.id, url: session.url, isFounder, finalPrice }));
   } catch (error: any) {
     console.error('Subscribe error:', error);
     res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(

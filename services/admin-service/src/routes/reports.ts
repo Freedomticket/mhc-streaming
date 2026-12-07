@@ -6,88 +6,120 @@ const router = Router();
 
 /**
  * GET /api/admin/reports
- * Returns moderation reports queue
- * Note: Schema doesn't have Report model yet, this is a placeholder
+ * Returns ContentReport queue with pagination and status filter
  */
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const { 
-      page = '1', 
-      limit = '50', 
-      status = 'PENDING',
-      type
+    const {
+      page = '1',
+      limit = '50',
+      status = 'pending',
     } = req.query;
 
     const pageNum = parseInt(page as string, 10);
     const limitNum = parseInt(limit as string, 10);
+    const skip = (pageNum - 1) * limitNum;
 
-    // TODO: When Report model is added to schema, implement actual query
-    // For now, return empty list with structure
-    const reports: any[] = [];
-    const total = 0;
+    const where: any = {};
+    if (status && status !== 'all') {
+      where.status = status as string;
+    }
+
+    const [reports, total] = await Promise.all([
+      prisma.contentReport.findMany({
+        where,
+        skip,
+        take: limitNum,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          contentId: true,
+          reporterId: true,
+          reason: true,
+          status: true,
+          createdAt: true,
+          reviewedAt: true,
+        },
+      }),
+      prisma.contentReport.count({ where }),
+    ]);
 
     return res.status(HTTP_STATUS.OK).json(
-      successResponse({ 
+      successResponse({
         data: {
           reports,
           pagination: {
             page: pageNum,
             limit: limitNum,
             total,
-            totalPages: 0
-          }
-        }
+            totalPages: Math.ceil(total / limitNum),
+          },
+        },
       })
     );
   } catch (error: any) {
     console.error('Fetch reports error:', error);
     return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
-      errorResponse({ 
-        code: ERROR_CODES.INTERNAL_ERROR, 
-        message: 'Failed to fetch reports' 
-      })
+      errorResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Failed to fetch reports' })
     );
   }
 });
 
 /**
  * POST /api/admin/reports/:id/resolve
- * Resolve a moderation report
+ * Resolve a content report with an admin action
  */
 router.post('/:id/resolve', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { action, notes } = req.body;
 
-    // Validate action
     if (!action || !['dismiss', 'takedown', 'warn', 'ban'].includes(action)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ 
-          code: ERROR_CODES.VALIDATION_ERROR, 
-          message: 'Invalid action. Must be: dismiss, takedown, warn, or ban' 
+        errorResponse({
+          code: ERROR_CODES.VALIDATION_ERROR,
+          message: 'Invalid action. Must be: dismiss, takedown, warn, or ban',
         })
       );
     }
 
-    // TODO: When Report model exists, update report status
-    console.log(`Admin ${req.user?.userId} resolved report ${id} with action: ${action}. Notes: ${notes}`);
+    const report = await prisma.contentReport.findUnique({ where: { id } });
+    if (!report) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(
+        errorResponse({ code: ERROR_CODES.NOT_FOUND, message: 'Report not found' })
+      );
+    }
+
+    const updated = await prisma.contentReport.update({
+      where: { id },
+      data: { status: 'reviewed', reviewedAt: new Date() },
+    });
+
+    // If takedown: mark the video as FAILED moderation
+    if (action === 'takedown') {
+      await prisma.video.updateMany({
+        where: { id: report.contentId },
+        data: { status: 'FAILED' },
+      });
+    }
+
+    console.log(
+      `Admin ${req.user?.userId} resolved report ${id} (content: ${report.contentId}) with action: ${action}. Notes: ${notes ?? ''}`
+    );
 
     return res.status(HTTP_STATUS.OK).json(
-      successResponse({ 
-        data: { 
+      successResponse({
+        data: {
           message: 'Report resolved successfully',
-          reportId: id,
-          action 
-        } 
+          report: updated,
+          action,
+        },
       })
     );
   } catch (error: any) {
     console.error('Resolve report error:', error);
     return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
-      errorResponse({ 
-        code: ERROR_CODES.INTERNAL_ERROR, 
-        message: 'Failed to resolve report' 
-      })
+      errorResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Failed to resolve report' })
     );
   }
 });

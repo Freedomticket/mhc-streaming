@@ -160,15 +160,41 @@ app.post('/api/ai/auto-tag', async (req, res) => {
       );
     }
     
-    // Placeholder for ML model inference
-    // In production, would analyze video/audio features
-    const suggestedTags = {
-      category: 'music',
-      mood: 'energetic',
-      style: 'modern',
-      confidence: 0.85,
+    // Derive tags from actual video metadata stored in the database
+    const video = await prisma.video.findUnique({
+      where: { id: videoId },
+      select: { title: true, description: true, genres: true, realm: true, contentType: true },
+    });
+
+    if (!video) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json(
+        errorResponse({ code: ERROR_CODES.NOT_FOUND, message: 'Video not found' })
+      );
+    }
+
+    // Derive mood/style from realm (Dante doctrine)
+    const realmMoodMap: Record<string, { mood: string; style: string }> = {
+      inferno:    { mood: 'intense',       style: 'dark'        },
+      purgatorio: { mood: 'contemplative', style: 'transitional' },
+      paradiso:   { mood: 'euphoric',      style: 'ethereal'    },
     };
-    
+    const realmKey = (video.realm || 'inferno').toLowerCase();
+    const { mood, style } = realmMoodMap[realmKey] ?? { mood: 'energetic', style: 'modern' };
+
+    // Category: prefer first listed genre, fall back to contentType signal
+    const genres: string[] = Array.isArray(video.genres) ? (video.genres as string[]) : [];
+    const category = genres[0] ?? (video.contentType === 'ai-assisted' ? 'electronic' : 'music');
+
+    const suggestedTags = {
+      category,
+      mood,
+      style,
+      genres,
+      realm: video.realm,
+      contentType: video.contentType,
+      confidence: 0.78, // rule-based confidence; replace with ML score when model is added
+    };
+
     res.json(successResponse(suggestedTags));
   } catch (error) {
     console.error('Auto-tag error:', error);

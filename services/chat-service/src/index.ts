@@ -41,12 +41,17 @@ app.get('/api/chat/:streamId/messages', async (req, res) => {
   try {
     const { streamId } = req.params;
     const { limit = '50' } = req.query;
-    
-    // In production, would query Message model
+
+    const messages = await prisma.chatMessage.findMany({
+      where: { streamId },
+      orderBy: { createdAt: 'asc' },
+      take: parseInt(limit as string, 10),
+    });
+
     res.json(successResponse({
       streamId,
-      messages: [],
-      limit: parseInt(limit as string),
+      messages,
+      limit: parseInt(limit as string, 10),
     }));
   } catch (error) {
     console.error('Get messages error:', error);
@@ -89,8 +94,18 @@ io.on('connection', (socket) => {
     };
     
     io.to(streamId).emit('chat-message', messageData);
-    
-    // In production, would save to database
+
+    // Persist to database (fire-and-forget; don't block socket response)
+    prisma.chatMessage.create({
+      data: {
+        id: messageData.id,
+        streamId,
+        userId,
+        username: messageData.username,
+        message,
+      },
+    }).catch((err: Error) => console.error('Chat persist error:', err));
+
     console.log(`Chat message in ${streamId} from ${username}: ${message}`);
   });
   

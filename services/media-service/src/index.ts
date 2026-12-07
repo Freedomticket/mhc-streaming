@@ -36,7 +36,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB
+  limits: { fileSize: 4 * 1024 * 1024 * 1024 }, // 4 GB (supports 45-min broadcast quality)
   fileFilter: (_req, file, cb) => {
     if (/^(audio|video|image)\//.test(file.mimetype)) {
       cb(null, true);

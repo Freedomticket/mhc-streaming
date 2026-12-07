@@ -40,13 +40,22 @@ app.post('/api/moderation/report', async (req, res) => {
       );
     }
     
-    // Create report (simplified - in production would have Report model)
-    console.log(`Content Report: ${contentType}/${contentId} by ${reporterId} - ${reason}`);
-    
-    res.json(successResponse({ 
-      reported: true, 
-      reportId: `report_${Date.now()}`,
-      message: 'Report submitted successfully' 
+    // Persist to ContentReport table
+    const report = await prisma.contentReport.create({
+      data: {
+        contentId,
+        reporterId,
+        reason: description ? `${reason}: ${description}` : reason,
+        status: 'pending',
+      },
+    });
+
+    console.log(`Content Report: ${contentType}/${contentId} by ${reporterId} - ${reason} [id=${report.id}]`);
+
+    res.json(successResponse({
+      reported: true,
+      reportId: report.id,
+      message: 'Report submitted successfully',
     }));
   } catch (error) {
     console.error('Report content error:', error);
@@ -61,12 +70,21 @@ app.get('/api/moderation/reports', async (req, res) => {
   try {
     const { status = 'PENDING', limit = '20' } = req.query;
     
-    // In production, would query Report model
-    res.json(successResponse({
-      reports: [],
-      total: 0,
-      status,
-    }));
+    const limitNum = parseInt(limit as string, 10);
+    const statusFilter = (status as string).toLowerCase();
+
+    const where: any = statusFilter !== 'all' ? { status: statusFilter } : {};
+
+    const [reports, total] = await Promise.all([
+      prisma.contentReport.findMany({
+        where,
+        take: limitNum,
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.contentReport.count({ where }),
+    ]);
+
+    res.json(successResponse({ reports, total, status: statusFilter }));
   } catch (error) {
     console.error('Get reports error:', error);
     res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
