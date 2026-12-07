@@ -18,8 +18,8 @@ services:
     env: node
     region: oregon
     plan: free
-    buildCommand: bash services/auth-service/render-build.sh
-    startCommand: cd services/auth-service && node dist/index.js
+    buildCommand: npm install --include=dev && npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build --workspace=@mhc/database && npm run build --workspace=@mhc/common && npm run build --workspace=@mhc/auth-service
+    startCommand: npm start --workspace=@mhc/auth-service
     envVars:
       - key: NODE_ENV
         value: production
