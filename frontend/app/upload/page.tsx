@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { AuthorshipDeclaration } from '@/app/components/upload/AuthorshipDeclaration'
 
 type ContentType = 'human' | 'ai-assisted'
 type Realm = 'inferno' | 'purgatorio' | 'paradiso'
@@ -35,8 +36,8 @@ export default function UploadPage() {
       setError('Please select a valid video or audio file')
       return
     }
-    if (f.size > 500 * 1024 * 1024) {
-      setError('File size must be less than 500MB')
+    if (f.size > 4 * 1024 * 1024 * 1024) {
+      setError('File size must be less than 4GB')
       return
     }
     setFile(f)
@@ -148,7 +149,7 @@ export default function UploadPage() {
                     Click to select file
                   </div>
                   <div style={{ fontSize: '12px', color: '#2a2a2a' }}>
-                    Video or Audio · Max 500MB · MP4, MOV, MP3, WAV, FLAC
+                    Video or Audio · Up to 4GB · MP4, MOV, MP3, WAV, FLAC
                   </div>
                 </div>
               )}
@@ -223,30 +224,14 @@ export default function UploadPage() {
             </div>
           </div>
 
-          {/* Creator Declaration */}
+          {/* Creator Declaration — full legal-grade authorship gate */}
           <div className="up-section">
             <div className="up-section-title">Creator Declaration *</div>
-            <div
-              className={`up-declaration ${humanDeclaration ? 'checked' : ''}`}
-              onClick={() => setHumanDeclaration(d => !d)}
-            >
-              <input
-                type="checkbox"
-                checked={humanDeclaration}
-                onChange={e => setHumanDeclaration(e.target.checked)}
-                style={{ accentColor: '#c9a84c', marginTop: '2px', flexShrink: 0 }}
-                onClick={e => e.stopPropagation()}
-              />
-              <div>
-                <div className="up-cinzel" style={{ fontSize: '9px', letterSpacing: '2px', color: humanDeclaration ? '#c9a84c' : '#444', textTransform: 'uppercase', marginBottom: '6px' }}>
-                  I confirm human creative involvement
-                </div>
-                <p style={{ fontSize: '12px', color: '#555', lineHeight: 1.7 }}>
-                  A human being made meaningful creative decisions in the creation of this work — including but not limited to lyrics, melody, arrangement, production, or direction. I accept full responsibility for this content under the{' '}
-                  <Link href="/charter" style={{ color: '#c9a84c', textDecoration: 'none' }}>MHC Charter</Link>.
-                </p>
-              </div>
-            </div>
+            <AuthorshipDeclaration
+              declared={humanDeclaration}
+              onChange={setHumanDeclaration}
+              trackTitle={title || undefined}
+            />
           </div>
 
           {/* Progress */}

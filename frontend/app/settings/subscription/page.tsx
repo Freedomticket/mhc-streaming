@@ -256,10 +256,6 @@ export default function SubscriptionPage() {
                       {busyTier===tier.tier ? 'Processing...' : `Upgrade to ${tier.name}`}
                     </button>
                   ) : (
-                    <button className="w-full btn-inferno">
-                      Upgrade to {tier.name}
-                    </button>
-                  ) : (
                     <button className="w-full btn-secondary-inferno" disabled>
                       Downgrade
                     </button>
