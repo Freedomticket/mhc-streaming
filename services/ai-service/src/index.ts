@@ -163,7 +163,7 @@ app.post('/api/ai/auto-tag', async (req, res) => {
     // Derive tags from actual video metadata stored in the database
     const video = await prisma.video.findUnique({
       where: { id: videoId },
-      select: { title: true, description: true, genres: true, realm: true, contentType: true },
+      select: { title: true, description: true, isPremium: true, isrc: true },
     });
 
     if (!video) {
@@ -172,27 +172,31 @@ app.post('/api/ai/auto-tag', async (req, res) => {
       );
     }
 
-    // Derive mood/style from realm (Dante doctrine)
-    const realmMoodMap: Record<string, { mood: string; style: string }> = {
-      inferno:    { mood: 'intense',       style: 'dark'        },
-      purgatorio: { mood: 'contemplative', style: 'transitional' },
-      paradiso:   { mood: 'euphoric',      style: 'ethereal'    },
-    };
-    const realmKey = (video.realm || 'inferno').toLowerCase();
-    const { mood, style } = realmMoodMap[realmKey] ?? { mood: 'energetic', style: 'modern' };
+    // Derive category from title/description keywords (rule-based until ML model is added)
+    const text = `${video.title} ${video.description ?? ''}`.toLowerCase();
+    const category =
+      text.match(/\b(gospel|worship|praise|hymn|choir|biblical|scripture)\b/) ? 'gospel' :
+      text.match(/\b(hip.?hop|rap|trap|bars|flow|verse|hook)\b/)              ? 'hip-hop' :
+      text.match(/\b(r&b|soul|neo.?soul|rnb)\b/)                              ? 'r&b' :
+      text.match(/\b(jazz|blues|funk)\b/)                                     ? 'jazz' :
+      text.match(/\b(electronic|edm|beat|instrumental)\b/)                   ? 'electronic' :
+      'music';
 
-    // Category: prefer first listed genre, fall back to contentType signal
-    const genres: string[] = Array.isArray(video.genres) ? (video.genres as string[]) : [];
-    const category = genres[0] ?? (video.contentType === 'ai-assisted' ? 'electronic' : 'music');
+    // Mood/style from title/description signals
+    const mood =
+      text.match(/\b(dark|heavy|intense|fire|war|battle)\b/)   ? 'intense' :
+      text.match(/\b(peace|gentle|calm|soft|worship|praise)\b/)? 'contemplative' :
+      text.match(/\b(joy|glory|light|heaven|blessed|high)\b/)  ? 'euphoric' :
+      'energetic';
+
+    const style = video.isPremium ? 'premium' : 'standard';
 
     const suggestedTags = {
       category,
       mood,
       style,
-      genres,
-      realm: video.realm,
-      contentType: video.contentType,
-      confidence: 0.78, // rule-based confidence; replace with ML score when model is added
+      isrc: video.isrc ?? null,
+      confidence: 0.72, // rule-based; replace with ML score when model is added
     };
 
     res.json(successResponse(suggestedTags));
