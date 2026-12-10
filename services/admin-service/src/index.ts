@@ -9,6 +9,10 @@ import contentRoutes from './routes/content';
 import reportsRoutes from './routes/reports';
 import revenueRoutes from './routes/revenue';
 import payoutRoutes from './routes/payouts';
+import spotlightRoutes from './routes/spotlight';
+import trackRoutes from './routes/tracks';
+import { getFrontPageRotation } from './lib/spotlight';
+import { successResponse } from '@mhc/common';
 
 dotenv.config();
 
@@ -25,6 +29,16 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'admin-service' });
 });
 
+// Public: artists currently in the front-page rotation (private artists never appear)
+app.get('/api/featured', async (_req, res) => {
+  try {
+    res.json(successResponse(await getFrontPageRotation()));
+  } catch (error) {
+    console.error('Featured rotation error:', error);
+    res.status(500).json({ error: 'Failed to load featured artists' });
+  }
+});
+
 // Protected admin routes - all require ADMIN role
 app.use('/api/admin/dashboard', requireAdmin, dashboardRoutes);
 app.use('/api/admin/users', requireAdmin, userRoutes);
@@ -32,6 +46,8 @@ app.use('/api/admin/videos', requireAdmin, contentRoutes);
 app.use('/api/admin/reports', requireAdmin, reportsRoutes);
 app.use('/api/admin/revenue', requireAdmin, revenueRoutes);
 app.use('/api/admin/payouts', requireAdmin, payoutRoutes);
+app.use('/api/admin/spotlight', requireAdmin, spotlightRoutes);
+app.use('/api/admin/tracks', requireAdmin, trackRoutes);
 
 // 404 handler
 app.use((req, res) => {

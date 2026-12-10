@@ -360,6 +360,14 @@ model Artist {
   isFeatured Boolean   @default(false)
   featuredAt DateTime?
 
+  // Front-page spotlight control. Artists start PRIVATE; the owner switches them on.
+  // spotlightMode: off | manual (always shown when public) | auto (shown when growth qualifies)
+  isPublic      Boolean @default(false)
+  spotlightMode String  @default("off")
+  // Auto mode: minimum qualified plays in the last 30 days AND minimum growth % vs prior 30 days
+  autoMinPlays  Int     @default(100)
+  autoMinGrowth Float   @default(20)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -993,10 +1001,118 @@ model Track {
   iswc      String?
   fileId    String?  // reference to media-service file
   status    String   @default("pending") // pending | active | rejected | removed
+
+  // ── Hybrid platform rights ──────────────────────────────────────────────────
+  // proStatus is the "upgrade switch": every track starts unregistered (direct-licensed).
+  proStatus   String @default("unregistered") // unregistered | pro_registered
+  // aiStatus: human | hybrid | ai_assisted | ai_generated (fully AI)
+  aiStatus    String @default("human")
+  // Sync/master licensing opt-in. Never true for ai_generated tracks.
+  syncLicensing Boolean @default(false)
+  // Generative tool used + confirmation of paid commercial rights (required unless human)
+  aiToolName    String?
+  aiToolLicense String?
+
+  // Timestamped warranty record (forensic log)
+  nonProWarrantyAt      DateTime?
+  aiRightsWarrantyAt    DateTime?
+  warrantyVersion       String?
+  warrantyIpHash        String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  syncLicenses SyncLicense[]
 
   @@index([userId])
   @@index([userId, createdAt]) // for monthly count queries
   @@index([status])
+  @@index([aiStatus])
+  @@index([syncLicensing])
+  @@index([proStatus])
+}
+
+// ── Production house library access ───────────────────────────────────────────
+// Basic ($99/mo) and Pro ($499/mo). Revenue is split into LicenseRevenue rows.
+
+model ProductionHouseAccount {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  companyName String
+  tier        String   // basic | pro
+  status      String   @default("pending") // pending | active | canceled | past_due
+
+  stripeCustomerId     String? @unique
+  stripeSubscriptionId String? @unique
+
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([tier])
+}
+
+// ── Per-track sync + master license purchases ─────────────────────────────────
+// One row per purchase. certificateNumber is printed on the PDF certificate.
+// isrc / proStatus / aiStatus are snapshotted at sale time so the certificate
+// stays accurate even if the track record changes later.
+
+model SyncLicense {
+  id                String   @id @default(cuid())
+  certificateNumber String   @unique
+
+  trackId  String
+  track    Track  @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  buyerId  String
+
+  buyerCompany String
+  projectTitle String
+  scope        String // web_social | indie_film | broadcast
+  territory    String @default("worldwide")
+  term         String @default("perpetual")
+
+  amountCents          Int
+  creatorShareCents    Int
+  platformShareCents   Int
+
+  isrcAtSale      String?
+  proStatusAtSale String
+  aiStatusAtSale  String
+
+  status          String  @default("pending") // pending | paid | refunded
+  stripeSessionId String? @unique
+  paidAt          DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([trackId])
+  @@index([buyerId])
+  @@index([status])
+}
+
+// ── Merch / CDs ───────────────────────────────────────────────────────────────
+// Link-out model: the artist sells through their own store (Stripe Payment Link,
+// Bandcamp, Shopify, etc). MHC lists it, never handles inventory, shipping or tax.
+
+model MerchItem {
+  id          String  @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  kind        String  // cd | vinyl | apparel | digital | other
+  priceCents  Int?
+  imageUrl    String?
+  externalUrl String
+  active      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([active])
+  @@index([kind])
 }

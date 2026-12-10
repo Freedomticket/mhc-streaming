@@ -6,6 +6,15 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
+import { prisma } from '@mhc/database';
+import {
+  authenticateToken,
+  AuthRequest,
+  validateUploadRights,
+  normalizeIsrc,
+  MERCH_KINDS,
+  AI_STATUSES,
+} from '@mhc/common';
 
 dotenv.config();
 
@@ -52,40 +61,268 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 // ── Upload ────────────────────────────────────────────────────────────────────
-app.post('/upload', upload.single('file'), (req: Request, res: Response) => {
+// Requires login. Every upload must carry the non-PRO warranty; AI-involved tracks
+// must also carry the AI commercial-rights confirmation. Fully-AI tracks can never
+// be opted into sync licensing. Warranty acceptance is timestamped on the Track.
+
+function hashIp(ip: string | undefined): string {
+  return crypto
+    .createHash('sha256')
+    .update((ip || 'unknown') + (process.env.AUDIT_IP_SALT || 'mhc-salt'))
+    .digest('hex')
+    .slice(0, 32);
+}
+
+function discardUpload(file: Express.Multer.File | undefined) {
+  if (file) fs.unlink(file.path, () => undefined);
+}
+
+app.post('/upload', authenticateToken, upload.single('file'), async (req: AuthRequest, res: Response) => {
+  const file = req.file;
   try {
-    if (!req.file) {
+    if (!file) {
       return res.status(400).json({ error: 'No file uploaded' });
     }
+    const userId = req.user!.userId;
 
-    const { artistId, title, description, type } = req.body;
-    const fileId = path.basename(req.file.filename, path.extname(req.file.filename));
+    const rights = validateUploadRights(req.body);
+    if (!rights.ok) {
+      discardUpload(file);
+      return res.status(400).json({ error: rights.error, code: 'RIGHTS_REQUIRED' });
+    }
 
-    const record = {
-      id: fileId,
-      artistId: artistId || null,
-      title: title || req.file.originalname,
-      description: description || null,
-      type: type || (req.file.mimetype.startsWith('video') ? 'video' : 'audio'),
-      originalName: req.file.originalname,
-      mimetype: req.file.mimetype,
-      size: req.file.size,
-      path: req.file.path,
-      status: 'uploaded',
-      createdAt: new Date().toISOString(),
-    };
+    let isrc: string | null = null;
+    if (req.body.isrc) {
+      isrc = normalizeIsrc(String(req.body.isrc));
+      if (!isrc) {
+        discardUpload(file);
+        return res.status(400).json({ error: 'isrc is malformed (expected CC-XXX-YY-NNNNN)', code: 'INVALID_ISRC' });
+      }
+    }
 
-    console.log('[media-service] upload accepted', { fileId, title, type });
+    const fileId = path.basename(file.filename, path.extname(file.filename));
+    const title = String(req.body.title || file.originalname).slice(0, 200);
+    const r = rights.value;
+
+    const track = await prisma.$transaction(async (tx) => {
+      const created = await tx.track.create({
+        data: {
+          userId,
+          title,
+          isrc,
+          iswc: req.body.iswc ? String(req.body.iswc).slice(0, 32) : null,
+          fileId,
+          status: 'pending',
+          proStatus: r.proStatus,
+          aiStatus: r.aiStatus,
+          syncLicensing: r.syncLicensing,
+          aiToolName: r.aiToolName,
+          aiToolLicense: r.aiToolLicense,
+          nonProWarrantyAt: r.nonProWarrantyAt,
+          aiRightsWarrantyAt: r.aiRightsWarrantyAt,
+          warrantyVersion: r.warrantyVersion,
+          warrantyIpHash: hashIp(req.ip),
+        },
+      });
+      if (isrc) {
+        await tx.isrcRegistry.create({ data: { isrc, trackId: created.id, userId } });
+      }
+      return created;
+    });
+
+    // Permanent forensic log line
+    console.log('[media-service] upload accepted', {
+      trackId: track.id, userId, aiStatus: r.aiStatus, proStatus: r.proStatus,
+      syncLicensing: r.syncLicensing, warrantyVersion: r.warrantyVersion,
+    });
 
     return res.status(201).json({
       id: fileId,
-      status: 'uploaded',
-      message: 'File uploaded successfully',
-      data: record,
+      trackId: track.id,
+      status: 'pending',
+      message: 'Upload accepted and queued for review',
+      data: {
+        title: track.title,
+        isrc: track.isrc,
+        aiStatus: track.aiStatus,
+        proStatus: track.proStatus,
+        syncLicensing: track.syncLicensing,
+        originalName: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+      },
     });
-  } catch (err) {
+  } catch (err: any) {
+    discardUpload(file);
+    if (err?.code === 'P2002') {
+      return res.status(409).json({ error: 'That ISRC is already registered to another track', code: 'ISRC_TAKEN' });
+    }
     console.error('[media-service] upload error', err);
     return res.status(500).json({ error: 'Upload failed' });
+  }
+});
+
+// ── Sync library (production houses) ──────────────────────────────────────────
+// Only active production-house accounts can browse. Fully-AI tracks never appear.
+
+async function hasActiveProductionHouse(userId: string): Promise<boolean> {
+  const acct = await prisma.productionHouseAccount.findUnique({ where: { userId } });
+  if (!acct || acct.status !== 'active') return false;
+  return !acct.currentPeriodEnd || acct.currentPeriodEnd.getTime() > Date.now();
+}
+
+app.get('/library/sync', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!(await hasActiveProductionHouse(req.user!.userId))) {
+      return res.status(403).json({ error: 'Active production house subscription required', code: 'NO_PRODUCTION_HOUSE' });
+    }
+
+    const page = Math.max(1, parseInt(String(req.query.page ?? '1'), 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20));
+    const aiStatus = req.query.aiStatus ? String(req.query.aiStatus) : null;
+    const q = req.query.q ? String(req.query.q).slice(0, 100) : null;
+
+    if (aiStatus && (aiStatus === 'ai_generated' || !(AI_STATUSES as readonly string[]).includes(aiStatus))) {
+      return res.status(400).json({ error: 'aiStatus must be one of: human, hybrid, ai_assisted' });
+    }
+
+    const where = {
+      status: 'active',
+      syncLicensing: true,
+      aiStatus: aiStatus ? aiStatus : { not: 'ai_generated' },
+      ...(q ? { title: { contains: q, mode: 'insensitive' as const } } : {}),
+    };
+
+    const [tracks, total] = await Promise.all([
+      prisma.track.findMany({
+        where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit,
+        select: { id: true, title: true, isrc: true, aiStatus: true, proStatus: true, userId: true, createdAt: true },
+      }),
+      prisma.track.count({ where }),
+    ]);
+
+    const creators = await prisma.user.findMany({
+      where: { id: { in: [...new Set(tracks.map((t) => t.userId))] } },
+      select: { id: true, username: true, displayName: true },
+    });
+    const byId = new Map(creators.map((c) => [c.id, c.displayName || c.username]));
+
+    return res.json({
+      tracks: tracks.map((t) => ({
+        id: t.id, title: t.title, isrc: t.isrc, aiStatus: t.aiStatus, proStatus: t.proStatus,
+        creator: byId.get(t.userId) ?? null, createdAt: t.createdAt,
+      })),
+      page, limit, total,
+    });
+  } catch (err) {
+    console.error('[media-service] sync library error', err);
+    return res.status(500).json({ error: 'Failed to load sync library' });
+  }
+});
+
+// ── Merch / CDs (link-out) ────────────────────────────────────────────────────
+// Artists list items they sell elsewhere (Stripe Payment Link, Bandcamp, Shopify…).
+// MHC never handles inventory, shipping or tax. Links must be https.
+
+function parseMerchBody(body: any): { ok: true; data: any } | { ok: false; error: string } {
+  const title = typeof body.title === 'string' ? body.title.trim().slice(0, 140) : '';
+  if (!title) return { ok: false, error: 'title is required' };
+  if (!(MERCH_KINDS as readonly string[]).includes(body.kind)) {
+    return { ok: false, error: `kind must be one of: ${MERCH_KINDS.join(', ')}` };
+  }
+  let externalUrl: URL;
+  try {
+    externalUrl = new URL(String(body.externalUrl));
+  } catch {
+    return { ok: false, error: 'externalUrl must be a valid URL' };
+  }
+  if (externalUrl.protocol !== 'https:') return { ok: false, error: 'externalUrl must use https' };
+
+  let priceCents: number | null = null;
+  if (body.priceCents !== undefined && body.priceCents !== null) {
+    if (!Number.isInteger(body.priceCents) || body.priceCents < 0) {
+      return { ok: false, error: 'priceCents must be a non-negative integer' };
+    }
+    priceCents = body.priceCents;
+  }
+
+  let imageUrl: string | null = null;
+  if (body.imageUrl) {
+    try {
+      const u = new URL(String(body.imageUrl));
+      if (u.protocol !== 'https:') return { ok: false, error: 'imageUrl must use https' };
+      imageUrl = u.toString();
+    } catch {
+      return { ok: false, error: 'imageUrl must be a valid URL' };
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      title,
+      kind: body.kind,
+      description: typeof body.description === 'string' ? body.description.trim().slice(0, 1000) : null,
+      priceCents,
+      imageUrl,
+      externalUrl: externalUrl.toString(),
+    },
+  };
+}
+
+app.get('/merch/artist/:userId', async (req: Request, res: Response) => {
+  try {
+    const items = await prisma.merchItem.findMany({
+      where: { userId: req.params.userId, active: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return res.json({ items });
+  } catch (err) {
+    console.error('[media-service] merch list error', err);
+    return res.status(500).json({ error: 'Failed to load merch' });
+  }
+});
+
+app.post('/merch', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const parsed = parseMerchBody(req.body ?? {});
+    if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+    const item = await prisma.merchItem.create({ data: { ...parsed.data, userId: req.user!.userId } });
+    return res.status(201).json({ item });
+  } catch (err) {
+    console.error('[media-service] merch create error', err);
+    return res.status(500).json({ error: 'Failed to create merch item' });
+  }
+});
+
+app.put('/merch/:id', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const existing = await prisma.merchItem.findUnique({ where: { id: req.params.id } });
+    if (!existing || existing.userId !== req.user!.userId) {
+      return res.status(404).json({ error: 'Merch item not found' });
+    }
+    const parsed = parseMerchBody({ ...existing, ...(req.body ?? {}) });
+    if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+    const active = typeof req.body?.active === 'boolean' ? req.body.active : existing.active;
+    const item = await prisma.merchItem.update({ where: { id: existing.id }, data: { ...parsed.data, active } });
+    return res.json({ item });
+  } catch (err) {
+    console.error('[media-service] merch update error', err);
+    return res.status(500).json({ error: 'Failed to update merch item' });
+  }
+});
+
+app.delete('/merch/:id', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const existing = await prisma.merchItem.findUnique({ where: { id: req.params.id } });
+    if (!existing || existing.userId !== req.user!.userId) {
+      return res.status(404).json({ error: 'Merch item not found' });
+    }
+    await prisma.merchItem.delete({ where: { id: existing.id } });
+    return res.status(204).send();
+  } catch (err) {
+    console.error('[media-service] merch delete error', err);
+    return res.status(500).json({ error: 'Failed to delete merch item' });
   }
 });
 
@@ -131,6 +368,15 @@ app.get('/stream/:id', (req: Request, res: Response) => {
     });
     fs.createReadStream(filePath).pipe(res);
   }
+});
+
+// Multer / upload errors (file too large, wrong type) → 400 instead of a stack trace
+app.use((err: any, _req: Request, res: Response, _next: express.NextFunction) => {
+  if (err instanceof multer.MulterError || /Only audio, video/.test(err?.message ?? '')) {
+    return res.status(400).json({ error: err.message });
+  }
+  console.error('[media-service] unhandled error', err);
+  return res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(PORT, () => {

@@ -5,6 +5,12 @@ import dotenv from 'dotenv';
 import Stripe from 'stripe';
 import { prisma } from '@mhc/database';
 import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG } from '@mhc/common';
+import {
+  createHybridRouter,
+  handleSyncLicensePaid,
+  syncProductionHouseFromSubscription,
+  handleProductionHouseInvoicePaid,
+} from './hybrid';
 
 dotenv.config();
 
@@ -23,6 +29,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+// Stripe signature verification needs the exact raw bytes — this must run BEFORE express.json()
+app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -35,6 +43,9 @@ app.get('/health', (req, res) => {
     timestamp: new Date().toISOString() 
   });
 });
+
+// Production house subscriptions, sync licenses, certificates
+app.use('/api/payments', createHybridRouter(stripe));
 
 // Get subscription tiers
 app.get('/api/payments/tiers', (req, res) => {
@@ -236,15 +247,33 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
     
     // Handle the event
     switch (event.type) {
-      case 'checkout.session.completed':
+      case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
-        await handleCheckoutComplete(session);
+        const kind = session.metadata?.kind;
+        if (kind === 'sync_license') {
+          await handleSyncLicensePaid(session);
+        } else if (kind === 'production_house') {
+          // Account activation + revenue split are driven by subscription / invoice events
+          console.log('Production house checkout completed:', session.id);
+        } else {
+          await handleCheckoutComplete(session);
+        }
         break;
-      
+      }
+
       case 'customer.subscription.updated':
-      case 'customer.subscription.deleted':
+      case 'customer.subscription.deleted': {
         const subscription = event.data.object as Stripe.Subscription;
-        await handleSubscriptionUpdate(subscription);
+        if (subscription.metadata?.kind === 'production_house') {
+          await syncProductionHouseFromSubscription(subscription);
+        } else {
+          await handleSubscriptionUpdate(subscription);
+        }
+        break;
+      }
+
+      case 'invoice.paid':
+        await handleProductionHouseInvoicePaid(stripe, event.data.object as Stripe.Invoice);
         break;
     }
     

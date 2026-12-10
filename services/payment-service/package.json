@@ -14,16 +14,18 @@
   "dependencies": {
     "@mhc/common": "*",
     "@mhc/database": "*",
-    "express": "^4.18.2",
     "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
     "helmet": "^7.1.0",
-    "stripe": "^14.9.0",
-    "dotenv": "^16.3.1"
+    "pdfkit": "^0.21.0",
+    "stripe": "^14.9.0"
   },
   "devDependencies": {
-    "@types/express": "^4.17.21",
     "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
     "@types/node": "^20.10.6",
+    "@types/pdfkit": "^0.17.7",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"
   }
