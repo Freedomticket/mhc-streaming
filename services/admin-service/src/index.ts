@@ -11,6 +11,7 @@ import revenueRoutes from './routes/revenue';
 import payoutRoutes from './routes/payouts';
 import spotlightRoutes from './routes/spotlight';
 import trackRoutes from './routes/tracks';
+import syncQuoteRoutes from './routes/syncQuotes';
 import { getFrontPageRotation } from './lib/spotlight';
 import { successResponse } from '@mhc/common';
 
@@ -48,6 +49,7 @@ app.use('/api/admin/revenue', requireAdmin, revenueRoutes);
 app.use('/api/admin/payouts', requireAdmin, payoutRoutes);
 app.use('/api/admin/spotlight', requireAdmin, spotlightRoutes);
 app.use('/api/admin/tracks', requireAdmin, trackRoutes);
+app.use('/api/admin/sync-quotes', requireAdmin, syncQuoteRoutes);
 
 // 404 handler
 app.use((req, res) => {

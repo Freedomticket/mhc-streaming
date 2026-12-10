@@ -1094,6 +1094,24 @@ model SyncLicense {
   @@index([status])
 }
 
+// ── Enterprise / national TV quote requests (not self-serve) ──────────────────
+
+model SyncQuote {
+  id           String  @id @default(cuid())
+  userId       String
+  company      String
+  projectTitle String
+  details      String  @db.Text
+  trackId      String?
+  status       String  @default("new") // new | contacted | closed
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
 // ── Merch / CDs ───────────────────────────────────────────────────────────────
 // Link-out model: the artist sells through their own store (Stripe Payment Link,
 // Bandcamp, Shopify, etc). MHC lists it, never handles inventory, shipping or tax.

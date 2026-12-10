@@ -16,6 +16,7 @@ import {
   SyncLicenseScope,
   splitLicenseRevenue,
   splitSyncRevenue,
+  buildLicenseClauses,
 } from '@mhc/common';
 
 /**
@@ -242,6 +243,27 @@ export function createHybridRouter(stripe: Stripe | null): Router {
     res.json(successResponse({ licenses, totalCreatorCents }));
   });
 
+  // ── Enterprise / national TV: request a quote (never self-serve) ──────────
+  router.post('/sync/quote', authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const company = typeof req.body?.company === 'string' ? req.body.company.trim().slice(0, 140) : '';
+      const projectTitle = typeof req.body?.projectTitle === 'string' ? req.body.projectTitle.trim().slice(0, 200) : '';
+      const details = typeof req.body?.details === 'string' ? req.body.details.trim().slice(0, 2000) : '';
+      const trackId = typeof req.body?.trackId === 'string' && req.body.trackId ? req.body.trackId : null;
+      if (!company || !projectTitle || !details) return bad(res, 'company, projectTitle and details are required');
+
+      const quote = await prisma.syncQuote.create({
+        data: { userId: req.user!.userId, company, projectTitle, details, trackId },
+      });
+      res.status(HTTP_STATUS.CREATED).json(successResponse({ id: quote.id, status: quote.status }));
+    } catch (error) {
+      console.error('Sync quote error:', error);
+      res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
+        errorResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Failed to submit quote request' })
+      );
+    }
+  });
+
   // ── PDF certificate ───────────────────────────────────────────────────────
   router.get('/sync/:id/certificate', authenticateToken, async (req: AuthRequest, res) => {
     try {
@@ -259,6 +281,15 @@ export function createHybridRouter(stripe: Stripe | null): Router {
       if (!allowed) {
         return res.status(HTTP_STATUS.FORBIDDEN).json(
           errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'Not your license' })
+        );
+      }
+
+      // Clause 6 needs the LLC's governing state — refuse rather than print a blank/placeholder
+      const governingLaw = process.env.LICENSE_GOVERNING_LAW?.trim();
+      if (!governingLaw) {
+        console.error('LICENSE_GOVERNING_LAW is not set — cannot issue certificates');
+        return res.status(503).json(
+          errorResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Certificates are temporarily unavailable' })
         );
       }
 
@@ -314,10 +345,22 @@ export function createHybridRouter(stripe: Stripe | null): Router {
         doc.moveDown(0.4);
       }
 
-      doc.moveDown(1).fontSize(9).fillColor('#555').font('Helvetica')
+      doc.moveDown(0.6).fontSize(13).font('Helvetica-Bold').fillColor('#000').text('License Terms');
+      doc.moveDown(0.5);
+      const clauses = buildLicenseClauses({
+        aiStatus: license.aiStatusAtSale,
+        aiToolName: license.track.aiToolName,
+        governingLaw,
+      });
+      for (const c of clauses) {
+        doc.fontSize(10).font('Helvetica-Bold').fillColor('#000').text(c.title);
+        doc.font('Helvetica').fontSize(9).fillColor('#222').text(c.body, { align: 'justify' });
+        doc.moveDown(0.6);
+      }
+      doc.moveDown(0.4).fontSize(8).fillColor('#555').font('Helvetica')
         .text(
-          'This certificate records a license purchased through MHC and issued under the creator\'s rights ' +
-          'warranty made at upload. Keep it with your project clearance files.'
+          `Certificate ${license.certificateNumber}. Issued through MHC under the creator's rights warranty ` +
+          `made at upload (version ${license.track.warrantyVersion ?? 'n/a'}). Keep with your project clearance files.`
         );
       doc.end();
     } catch (error) {

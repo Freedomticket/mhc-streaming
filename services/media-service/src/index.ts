@@ -210,6 +210,8 @@ app.get('/library/sync', authenticateToken, async (req: AuthRequest, res: Respon
     return res.json({
       tracks: tracks.map((t) => ({
         id: t.id, title: t.title, isrc: t.isrc, aiStatus: t.aiStatus, proStatus: t.proStatus,
+        // creator-declared; becomes "verified" only once admin review confirms it
+        humanCreated: t.aiStatus === 'human',
         creator: byId.get(t.userId) ?? null, createdAt: t.createdAt,
       })),
       page, limit, total,

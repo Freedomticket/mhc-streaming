@@ -121,6 +121,8 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      - key: LICENSE_GOVERNING_LAW
+        sync: false
       - key: JWT_SECRET
         fromService:
           name: mhc-auth-service

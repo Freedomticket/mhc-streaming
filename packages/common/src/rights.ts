@@ -141,18 +141,94 @@ export function splitLicenseRevenue(amountCents: number): LicenseRevenueSplit {
 // ── Per-track sync + master licenses ─────────────────────────────────────────
 
 export const SYNC_LICENSE_SCOPES = {
-  web_social: { label: 'Web / Social', price: 4900 },
-  indie_film: { label: 'Indie Film / Festival', price: 19900 },
-  broadcast: { label: 'Broadcast / Commercial', price: 49900 },
+  web_social: { label: 'Creator / Web & Social', price: 4900 }, // organic social, YouTube, podcasts
+  indie_film: { label: 'Indie Film & Festival', price: 24900 },
+  broadcast: { label: 'Commercial / Paid Ads & Broadcast', price: 79900 },
 } as const;
 export type SyncLicenseScope = keyof typeof SYNC_LICENSE_SCOPES;
 
-/** Creator keeps 70% of every sync license; MHC keeps 30%. */
-export const SYNC_CREATOR_SHARE = 0.7;
+/** Tier 4 (national TV / enterprise) is never self-serve: it is a quote request. */
+export const SYNC_ENTERPRISE_LABEL = 'Enterprise / National TV (Request Quote)';
 
-export function splitSyncRevenue(amountCents: number): { creatorShareCents: number; platformShareCents: number } {
-  const creatorShareCents = Math.floor(amountCents * SYNC_CREATOR_SHARE);
+/** Self-serve: creator keeps 70%. Negotiated enterprise deals: creator keeps 60%. */
+export const SYNC_CREATOR_SHARE = 0.7;
+export const SYNC_ENTERPRISE_CREATOR_SHARE = 0.6;
+
+export function splitSyncRevenue(
+  amountCents: number,
+  creatorShare: number = SYNC_CREATOR_SHARE
+): { creatorShareCents: number; platformShareCents: number } {
+  const creatorShareCents = Math.floor(amountCents * creatorShare);
   return { creatorShareCents, platformShareCents: amountCents - creatorShareCents };
+}
+
+// ── License certificate clauses ──────────────────────────────────────────────
+// Printed on every PDF certificate. Have counsel review before relying on them.
+
+export interface LicenseClause {
+  title: string;
+  body: string;
+}
+
+export function buildLicenseClauses(opts: {
+  aiStatus: string;
+  aiToolName?: string | null;
+  governingLaw: string;
+}): LicenseClause[] {
+  const human = opts.aiStatus === 'human';
+  const warranty = human
+    ? 'Licensor represents and warrants that it owns or controls 100% of the rights in the Track, that the Track ' +
+      'is 100% human-created without unauthorized third-party samples or generative AI audio, and agrees to ' +
+      'indemnify and hold Licensee harmless from direct claims arising from a breach of this warranty, capped at ' +
+      'the total License Fee paid herein.'
+    : 'Licensor represents and warrants that it owns or controls 100% of the rights in the Track, that the ' +
+      `Track's creation method is disclosed on this Certificate as "${opts.aiStatus.replace('_', ' ')}"` +
+      (opts.aiToolName ? ` (generative tool: ${opts.aiToolName})` : '') +
+      ', that Licensor holds a paid commercial plan with any generative tool used granting full master and ' +
+      'distribution rights, that the Track contains no unauthorized third-party samples, and agrees to indemnify ' +
+      'and hold Licensee harmless from direct claims arising from a breach of this warranty, capped at the total ' +
+      'License Fee paid herein.';
+
+  return [
+    {
+      title: '1. Grant of Non-Exclusive Rights (Sync & Master)',
+      body:
+        "Licensor hereby grants Licensee a non-exclusive, non-transferable, worldwide, perpetual right and license " +
+        "to synchronize the Musical Composition and Master Recording identified above ('Track') in timed relation " +
+        "with the specific audiovisual production named above ('Project'), and to reproduce, distribute, and " +
+        'publicly perform the Track solely as embedded within the Project across the permitted media specified in ' +
+        'the License Tier.',
+    },
+    {
+      title: '2. Non-PRO / Direct-License Warranty',
+      body:
+        'Licensor warrants that the Track is not registered with any Performing Rights Organization (including ' +
+        'ASCAP, BMI, SESAC, or GMR) and that this License constitutes full, one-stop clearance for both the Master ' +
+        'Recording and Musical Composition without any obligation for Licensee to pay additional public ' +
+        'performance royalties or file PRO cue sheets.',
+    },
+    {
+      title: '3. Usage Restrictions',
+      body:
+        'Licensee shall NOT: (a) distribute, sell, lease, or make the Track available as a standalone audio file ' +
+        'outside the Project; (b) register the Track with YouTube Content ID, Meta Rights Manager, or any ' +
+        'audio-fingerprinting system; or (c) ingest, use, or exploit the Track to train, fine-tune, or develop any ' +
+        'artificial intelligence or machine-learning model.',
+    },
+    { title: '4. Creator Warranties & Indemnification', body: warranty },
+    {
+      title: '5. No Transfer / Single-Project Limit',
+      body:
+        'This License applies solely to the single Project identified on this Certificate. Use of the Track in any ' +
+        'other production, sequel, client campaign, or derivative work requires a separate license.',
+    },
+    {
+      title: '6. Governing Law & Electronic Execution',
+      body:
+        `This Agreement shall be governed by the laws of the State of ${opts.governingLaw}. Digital payment and ` +
+        'issuance of this Certificate constitute binding execution by both parties.',
+    },
+  ];
 }
 
 // ── Merch ────────────────────────────────────────────────────────────────────
