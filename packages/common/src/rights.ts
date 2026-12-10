@@ -162,6 +162,16 @@ export function splitSyncRevenue(
   return { creatorShareCents, platformShareCents: amountCents - creatorShareCents };
 }
 
+/**
+ * Which self-serve tiers a track may be licensed for, by how it was created.
+ * human: all tiers · hybrid / ai_assisted: web_social + indie_film only · ai_generated: none.
+ */
+export function allowedSyncScopes(aiStatus: string): SyncLicenseScope[] {
+  if (aiStatus === 'human') return ['web_social', 'indie_film', 'broadcast'];
+  if (aiStatus === 'hybrid' || aiStatus === 'ai_assisted') return ['web_social', 'indie_film'];
+  return [];
+}
+
 // ── License certificate clauses ──────────────────────────────────────────────
 // Printed on every PDF certificate. Have counsel review before relying on them.
 

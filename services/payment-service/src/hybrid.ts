@@ -17,6 +17,7 @@ import {
   splitLicenseRevenue,
   splitSyncRevenue,
   buildLicenseClauses,
+  allowedSyncScopes,
 } from '@mhc/common';
 
 /**
@@ -161,6 +162,15 @@ export function createHybridRouter(stripe: Stripe | null): Router {
         );
       }
 
+      if (!allowedSyncScopes(track.aiStatus).includes(scope)) {
+        return res.status(HTTP_STATUS.FORBIDDEN).json(
+          errorResponse({
+            code: ERROR_CODES.FORBIDDEN,
+            message: `This track is not available for the ${SYNC_LICENSE_SCOPES[scope].label} tier`,
+          })
+        );
+      }
+
       const scopeCfg = SYNC_LICENSE_SCOPES[scope];
       const { creatorShareCents, platformShareCents } = splitSyncRevenue(scopeCfg.price);
       const certificateNumber = `MHC-SYNC-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -251,6 +261,13 @@ export function createHybridRouter(stripe: Stripe | null): Router {
       const details = typeof req.body?.details === 'string' ? req.body.details.trim().slice(0, 2000) : '';
       const trackId = typeof req.body?.trackId === 'string' && req.body.trackId ? req.body.trackId : null;
       if (!company || !projectTitle || !details) return bad(res, 'company, projectTitle and details are required');
+
+      if (trackId) {
+        const t = await prisma.track.findUnique({ where: { id: trackId } });
+        if (!t || t.status !== 'active' || !t.syncLicensing || !allowedSyncScopes(t.aiStatus).includes('broadcast')) {
+          return bad(res, 'That track is not available for enterprise licensing');
+        }
+      }
 
       const quote = await prisma.syncQuote.create({
         data: { userId: req.user!.userId, company, projectTitle, details, trackId },

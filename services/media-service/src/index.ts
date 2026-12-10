@@ -14,6 +14,8 @@ import {
   normalizeIsrc,
   MERCH_KINDS,
   AI_STATUSES,
+  allowedSyncScopes,
+  SYNC_LICENSE_SCOPES,
 } from '@mhc/common';
 
 dotenv.config();
@@ -186,10 +188,26 @@ app.get('/library/sync', authenticateToken, async (req: AuthRequest, res: Respon
       return res.status(400).json({ error: 'aiStatus must be one of: human, hybrid, ai_assisted' });
     }
 
+    // ?scope=broadcast → only tracks cleared for that tier (human-created only)
+    const scope = req.query.scope ? String(req.query.scope) : null;
+    if (scope && !(scope in SYNC_LICENSE_SCOPES)) {
+      return res.status(400).json({ error: `scope must be one of: ${Object.keys(SYNC_LICENSE_SCOPES).join(', ')}` });
+    }
+    const scopeStatuses = scope
+      ? AI_STATUSES.filter((st) => allowedSyncScopes(st).includes(scope as keyof typeof SYNC_LICENSE_SCOPES))
+      : null;
+    if (aiStatus && scopeStatuses && !(scopeStatuses as readonly string[]).includes(aiStatus)) {
+      return res.json({ tracks: [], page, limit, total: 0 });
+    }
+
     const where = {
       status: 'active',
       syncLicensing: true,
-      aiStatus: aiStatus ? aiStatus : { not: 'ai_generated' },
+      aiStatus: aiStatus
+        ? aiStatus
+        : scopeStatuses
+          ? { in: [...scopeStatuses] }
+          : { not: 'ai_generated' },
       ...(q ? { title: { contains: q, mode: 'insensitive' as const } } : {}),
     };
 
@@ -212,6 +230,7 @@ app.get('/library/sync', authenticateToken, async (req: AuthRequest, res: Respon
         id: t.id, title: t.title, isrc: t.isrc, aiStatus: t.aiStatus, proStatus: t.proStatus,
         // creator-declared; becomes "verified" only once admin review confirms it
         humanCreated: t.aiStatus === 'human',
+        allowedScopes: allowedSyncScopes(t.aiStatus),
         creator: byId.get(t.userId) ?? null, createdAt: t.createdAt,
       })),
       page, limit, total,
