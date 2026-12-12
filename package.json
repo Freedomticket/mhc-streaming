@@ -30,6 +30,7 @@
     "build:services": "npm run build --workspaces --workspace=services/*",
     "test": "npm run test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
+    "preflight": "bash scripts/preflight/preflight.sh",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "deploy:frontend": "npm run deploy --workspace=frontend",
     "deploy:services": "node scripts/deploy-services.js",
