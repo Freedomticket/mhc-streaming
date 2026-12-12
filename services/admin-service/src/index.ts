@@ -13,6 +13,7 @@ import spotlightRoutes from './routes/spotlight';
 import trackRoutes from './routes/tracks';
 import syncQuoteRoutes from './routes/syncQuotes';
 import artistRoutes from './routes/artists';
+import uploadLimitRoutes from './routes/uploadLimits';
 import { getFrontPageRotation } from './lib/spotlight';
 import { successResponse } from '@mhc/common';
 
@@ -56,6 +57,7 @@ app.use('/api/admin/spotlight', requireAdmin, spotlightRoutes);
 app.use('/api/admin/tracks', requireAdmin, trackRoutes);
 app.use('/api/admin/sync-quotes', requireAdmin, syncQuoteRoutes);
 app.use('/api/admin/artists', requireAdmin, artistRoutes);
+app.use('/api/admin/upload-limits', requireAdmin, uploadLimitRoutes);
 
 // 404 handler
 app.use((req, res) => {

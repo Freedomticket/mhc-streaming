@@ -6,7 +6,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
+import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
+import { checkUploadQuota, getPersonContext } from './quota';
 import {
   authenticateToken,
   optionalAuth,
@@ -100,7 +102,58 @@ function discardUpload(file: Express.Multer.File | undefined) {
   if (file) fs.unlink(file.path, () => undefined);
 }
 
-app.post('/upload', authenticateToken, requireOnboarded, upload.single('file'), async (req: AuthRequest, res: Response) => {
+// Anti-abuse: hard per-network ceiling on upload attempts, before any bytes are accepted.
+const uploadAttemptLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many upload attempts. Please try again later.', code: 'UPLOAD_RATE_LIMIT' },
+});
+
+class QuotaError extends Error {
+  constructor(public decision: import('@mhc/common').QuotaDecision) { super('quota'); }
+}
+
+function sendQuotaDenied(res: Response, d: import('@mhc/common').QuotaDecision) {
+  const retry = Math.max(1, Math.ceil(((d.resetsAt?.getTime() ?? Date.now()) - Date.now()) / 1000));
+  res.setHeader('Retry-After', String(retry));
+  return res.status(429).json({
+    error: d.message,
+    code: 'UPLOAD_LIMIT',
+    limit: d.limit,
+    resetsAt: d.resetsAt?.toISOString(),
+    usage: d.usage,
+  });
+}
+
+// Cheap pre-check BEFORE multer reads the file: daily/network/total caps. The
+// method-specific limit is checked again, atomically, once the declared creation
+// method is known (see the upload handler).
+async function uploadPrecheck(req: AuthRequest, res: Response, next: express.NextFunction) {
+  try {
+    const decision = await checkUploadQuota(prisma, req.user!.userId, hashIp(req.ip));
+    if (decision && !decision.allowed) return sendQuotaDenied(res, decision);
+    return next();
+  } catch (err) {
+    console.error('[media-service] quota precheck error', err);
+    return res.status(500).json({ error: 'Upload check failed' });
+  }
+}
+
+// Current usage for the signed-in artist (drives the "X of Y used" display).
+app.get('/upload/quota', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const d = await checkUploadQuota(prisma, req.user!.userId, hashIp(req.ip));
+    if (!d) return res.status(404).json({ error: 'User not found' });
+    return res.json({ allowed: d.allowed, usage: d.usage, resetsAt: d.resetsAt?.toISOString(), message: d.message });
+  } catch (err) {
+    console.error('[media-service] quota read error', err);
+    return res.status(500).json({ error: 'Failed to load upload quota' });
+  }
+});
+
+app.post('/upload', uploadAttemptLimiter, authenticateToken, requireOnboarded, uploadPrecheck, upload.single('file'), async (req: AuthRequest, res: Response) => {
   const file = req.file;
   try {
     if (!file) {
@@ -127,7 +180,16 @@ app.post('/upload', authenticateToken, requireOnboarded, upload.single('file'), 
     const title = String(req.body.title || file.originalname).slice(0, 200);
     const r = rights.value;
 
+    const ipHash = hashIp(req.ip);
+    const ctx = await getPersonContext(prisma, userId);
     const track = await prisma.$transaction(async (tx) => {
+      // Serialize concurrent uploads for the same person and network so parallel
+      // requests cannot slip past the limits together (bot burst protection).
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'person:' + (ctx?.personKey ?? userId)}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ip:' + ipHash}))`;
+      const decision = await checkUploadQuota(tx as any, userId, ipHash, r.aiStatus);
+      if (decision && !decision.allowed) throw new QuotaError(decision);
+
       const created = await tx.track.create({
         data: {
           userId,
@@ -144,7 +206,7 @@ app.post('/upload', authenticateToken, requireOnboarded, upload.single('file'), 
           nonProWarrantyAt: r.nonProWarrantyAt,
           aiRightsWarrantyAt: r.aiRightsWarrantyAt,
           warrantyVersion: r.warrantyVersion,
-          warrantyIpHash: hashIp(req.ip),
+          warrantyIpHash: ipHash,
         },
       });
       if (isrc) {
@@ -177,6 +239,10 @@ app.post('/upload', authenticateToken, requireOnboarded, upload.single('file'), 
     });
   } catch (err: any) {
     discardUpload(file);
+    if (err instanceof QuotaError) {
+      console.log('[media-service] upload denied by quota', { userId: req.user?.userId, limit: err.decision.limit });
+      return sendQuotaDenied(res, err.decision);
+    }
     if (err?.code === 'P2002') {
       return res.status(409).json({ error: 'That ISRC is already registered to another track', code: 'ISRC_TAKEN' });
     }

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
-import { registerSchema, loginSchema, successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, isReservedHandle, canUseReservedHandle } from '@mhc/common';
+import { registerSchema, loginSchema, successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, isReservedHandle, canUseReservedHandle, personKeyFromEmail, isDisposableEmail, MAX_ACCOUNTS_PER_PERSON } from '@mhc/common';
 import { hashPassword, comparePassword } from '../utils/password';
 import { generateTokens, verifyRefreshToken, verifyAccessToken } from '../utils/jwt';
 
@@ -75,6 +75,27 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
       );
     }
 
+    // Entry anti-abuse: no throwaway-mail domains, and limited accounts per person
+    // (a.b+1@x.com, ab@x.com and a.b@x.com are the same person).
+    if (isDisposableEmail(validatedData.email)) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(
+        errorResponse({
+          code: ERROR_CODES.VALIDATION_ERROR,
+          message: 'Please use a permanent email address.',
+        })
+      );
+    }
+    const personKey = personKeyFromEmail(validatedData.email);
+    const accountsForPerson = await prisma.user.count({ where: { personKey } });
+    if (accountsForPerson >= MAX_ACCOUNTS_PER_PERSON) {
+      return res.status(HTTP_STATUS.CONFLICT).json(
+        errorResponse({
+          code: ERROR_CODES.USER_ALREADY_EXISTS,
+          message: 'Too many accounts are already registered for this email address.',
+        })
+      );
+    }
+
     // Check if user already exists
     const existingUser = await prisma.user.findFirst({
       where: {
@@ -119,6 +140,7 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     const user = await prisma.user.create({
       data: {
         email: validatedData.email,
+        personKey,
         username: validatedData.username,
         displayName: validatedData.displayName || validatedData.username,
         passwordHash,

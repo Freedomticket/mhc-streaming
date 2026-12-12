@@ -20,6 +20,17 @@
 - Curated onboarding: nobody can upload until approved (`User.uploadApproved`).
 - Applicant text is HTML-escaped before it reaches the owner's inbox.
 
+## Upload limits (anti-flood)
+Rolling windows, enforced in media-service (`/upload`) and shared across all accounts of one person
+(canonical email key, or an admin-set `personGroup`):
+- Per 30 days: human 30, hybrid / AI-assisted 20, 100% AI 12 (tighter than hybrid), 40 in total across methods.
+- Per 24 hours: 5 tracks per person, 15 per network (account-farm ceiling), 40 attempts/hour/IP before any file is read.
+- Parallel bursts are serialized with a database advisory lock and re-checked inside the transaction.
+- Rejected uploads do not count. Admins are exempt. Over the limit: HTTP 429, `code: UPLOAD_LIMIT`, `resetsAt`, `Retry-After`.
+- Per-person override (admin): `PUT /api/admin/upload-limits/:userId {monthlyUploadOverride, dailyUploadOverride, personGroup}`;
+  `GET` shows linked accounts and 30-day usage. Artists see their own usage at `GET /upload/quota`.
+- Signup: max 3 accounts per person key, disposable-email domains refused.
+
 ## Required environment variables
 `JWT_SECRET` (all services, shared from auth), `AUDIT_IP_SALT` (production requires it; no public default),
 `ALLOWED_ORIGINS`, `RESERVED_HANDLE_ALLOWED_EMAILS`, `LICENSE_GOVERNING_LAW`, Stripe keys, optional SMTP vars

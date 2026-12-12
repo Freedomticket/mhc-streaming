@@ -106,6 +106,14 @@ model User {
   // Set true when an admin approves the ArtistIntake (or founder application).
   uploadApproved Boolean  @default(false)
 
+  // Upload quota: limits follow the PERSON. personKey is the canonical email
+  // (see personKeyFromEmail); an admin can merge accounts with personGroup and
+  // lift limits with the overrides.
+  personKey             String?
+  personGroup           String?
+  monthlyUploadOverride Int?
+  dailyUploadOverride   Int?
+
   // Social auth
   googleId  String? @unique
   twitterId String? @unique
@@ -128,6 +136,8 @@ model User {
 
   @@index([email])
   @@index([username])
+  @@index([personKey])
+  @@index([personGroup])
 }
 
 model Subscription {
@@ -1035,6 +1045,7 @@ model Track {
 
   @@index([userId])
   @@index([userId, createdAt]) // for monthly count queries
+  @@index([warrantyIpHash, createdAt]) // per-network daily upload ceiling
   @@index([status])
   @@index([aiStatus])
   @@index([syncLicensing])
