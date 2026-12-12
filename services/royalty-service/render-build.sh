@@ -20,11 +20,11 @@ echo "📦 Installing database package..."
 cd "$REPO_ROOT/packages/database"
 npm install --include=dev
 
-echo "🔨 Building database package..."
-npm run build
-
 echo "🔨 Generating Prisma Client..."
 npx prisma generate
+
+echo "🔨 Building database package..."
+npm run build
 
 echo "📦 Installing royalty service..."
 cd "$REPO_ROOT/services/royalty-service"

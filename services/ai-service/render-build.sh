@@ -7,12 +7,12 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
 echo "📦 Installing root dependencies..."
 cd "$REPO_ROOT"
 npm install
-npm install @types/jsonwebtoken @types/express @types/node @types/cors @types/bcryptjs
+npm install @types/jsonwebtoken @types/express@^4.17.21 @types/node @types/cors @types/bcryptjs
 
 echo "📦 Installing common package..."
 cd "$REPO_ROOT/packages/common"
 npm install --include=dev
-cd "$REPO_ROOT/packages/common" && npm install @types/jsonwebtoken @types/express @types/node @types/cors
+cd "$REPO_ROOT/packages/common" && npm install @types/jsonwebtoken @types/express@^4.17.21 @types/node @types/cors
 
 echo "🔨 Building common package..."
 npm run build
@@ -21,11 +21,11 @@ echo "📦 Installing database package..."
 cd "$REPO_ROOT/packages/database"
 npm install --include=dev
 
-echo "🔨 Building database package..."
-npm run build
-
 echo "🔨 Generating Prisma Client..."
 npx prisma generate
+
+echo "🔨 Building database package..."
+npm run build
 
 echo "📦 Installing AI service..."
 cd "$REPO_ROOT/services/ai-service"
