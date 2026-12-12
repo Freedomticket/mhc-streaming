@@ -102,6 +102,10 @@ model User {
   // Founding artist — permanent 50% discount on all paid plans, forever
   isFounder      Boolean  @default(false)
 
+  // Curated onboarding: only approved accounts can upload or list merch.
+  // Set true when an admin approves the ArtistIntake (or founder application).
+  uploadApproved Boolean  @default(false)
+
   // Social auth
   googleId  String? @unique
   twitterId String? @unique
@@ -1092,6 +1096,33 @@ model SyncLicense {
   @@index([trackId])
   @@index([buyerId])
   @@index([status])
+}
+
+// ── Curated artist intake ─────────────────────────────────────────────────────
+// Everyone applies first; an admin approves before they can upload.
+
+model ArtistIntake {
+  id             String  @id @default(cuid())
+  userId         String  @unique
+  artistName     String
+  whatYouMake    String  @db.Text
+  genre          String
+  creationMethod String  // human | hybrid | ai_assisted | ai_generated
+  links          String?
+  sampleUrl      String?
+  proRegistered  Boolean @default(false) // creator-declared
+  wantsSync      Boolean @default(false)
+
+  status     String    @default("pending") // pending | approved | waitlist | rejected
+  reviewNote String?
+  reviewedAt DateTime?
+  reviewedBy String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
 }
 
 // ── Enterprise / national TV quote requests (not self-serve) ──────────────────

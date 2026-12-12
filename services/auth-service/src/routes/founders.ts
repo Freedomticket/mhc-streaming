@@ -16,6 +16,7 @@ import { Router, Request, Response } from 'express';
 import nodemailer from 'nodemailer';
 import { prisma } from '@mhc/database';
 import { requireAuth } from '../middleware/requireAuth';
+import { requireAdmin } from '../middleware/requireAdmin';
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
@@ -221,9 +222,8 @@ router.get('/status', async (req: Request, res: Response) => {
 });
 
 // ── GET /api/v1/founders/list (admin) ──────────────────────────────────────
-router.get('/list', requireAuth, async (req: Request, res: Response) => {
+router.get('/list', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
-    // TODO: add requireAdmin middleware when admin role is fully wired
     const { status } = req.query;
 
     const applications = await prisma.founderApplication.findMany({
@@ -251,7 +251,7 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
 });
 
 // ── POST /api/v1/founders/:id/approve (admin) ──────────────────────────────
-router.post('/:id/approve', requireAuth, async (req: Request, res: Response) => {
+router.post('/:id/approve', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
     const application = await prisma.founderApplication.update({
       where: { id: req.params.id },
@@ -268,6 +268,7 @@ router.post('/:id/approve', requireAuth, async (req: Request, res: Response) => 
         where: { id: application.userId },
         data: {
           isFounder: true,
+          uploadApproved: true, // curated by application
           realm: application.realm,
         },
       });
@@ -280,7 +281,7 @@ router.post('/:id/approve', requireAuth, async (req: Request, res: Response) => 
 });
 
 // ── POST /api/v1/founders/:id/reject (admin) ───────────────────────────────
-router.post('/:id/reject', requireAuth, async (req: Request, res: Response) => {
+router.post('/:id/reject', requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
     const application = await prisma.founderApplication.update({
       where: { id: req.params.id },

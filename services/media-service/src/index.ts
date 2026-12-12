@@ -67,6 +67,24 @@ app.get('/health', (_req: Request, res: Response) => {
 // must also carry the AI commercial-rights confirmation. Fully-AI tracks can never
 // be opted into sync licensing. Warranty acceptance is timestamped on the Track.
 
+// Curated onboarding: only approved accounts (or admins) may upload or list merch.
+async function requireOnboarded(req: AuthRequest, res: Response, next: express.NextFunction) {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { uploadApproved: true, role: true },
+    });
+    if (user && (user.uploadApproved || user.role === 'ADMIN')) return next();
+    return res.status(403).json({
+      error: 'Your artist application has not been approved yet.',
+      code: 'ONBOARDING_REQUIRED',
+    });
+  } catch (err) {
+    console.error('[media-service] onboarding check error', err);
+    return res.status(500).json({ error: 'Authorization check failed' });
+  }
+}
+
 function hashIp(ip: string | undefined): string {
   return crypto
     .createHash('sha256')
@@ -79,7 +97,7 @@ function discardUpload(file: Express.Multer.File | undefined) {
   if (file) fs.unlink(file.path, () => undefined);
 }
 
-app.post('/upload', authenticateToken, upload.single('file'), async (req: AuthRequest, res: Response) => {
+app.post('/upload', authenticateToken, requireOnboarded, upload.single('file'), async (req: AuthRequest, res: Response) => {
   const file = req.file;
   try {
     if (!file) {
@@ -304,7 +322,7 @@ app.get('/merch/artist/:userId', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/merch', authenticateToken, async (req: AuthRequest, res: Response) => {
+app.post('/merch', authenticateToken, requireOnboarded, async (req: AuthRequest, res: Response) => {
   try {
     const parsed = parseMerchBody(req.body ?? {});
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });

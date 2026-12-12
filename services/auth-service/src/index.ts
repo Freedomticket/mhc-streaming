@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import authRoutes from './routes/auth';
 import foundersRoutes from './routes/founders';
+import intakeRoutes from './routes/intake';
 import { errorHandler } from './middleware/errorHandler';
 
 // Load .env from service directory
@@ -36,6 +37,7 @@ app.get('/health', (req, res) => {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/founders', foundersRoutes);
+app.use('/api/intake', intakeRoutes);
 
 // Error handler
 app.use(errorHandler);
