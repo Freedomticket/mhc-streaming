@@ -1134,11 +1134,30 @@ model ArtistIntake {
   reviewedAt DateTime?
   reviewedBy String?
 
+  // Where the artist gets paid. Accounts sharing a payout destination are one person.
+  payoutEmail String?
+  payoutKey   String?
+
+  // Automatic triage (internal, never shown to applicants)
+  ipHash       String?
+  nameKey      String?
+  sampleKey    String?
+  linkKeys     String[]
+  textHash     String?
+  riskScore    Int      @default(0)
+  riskFlags    String?
+  autoDecided  Boolean  @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status])
   @@index([createdAt])
+  @@index([payoutKey])
+  @@index([ipHash, createdAt])
+  @@index([nameKey])
+  @@index([sampleKey])
+  @@index([textHash])
 }
 
 // ── Enterprise / national TV quote requests (not self-serve) ──────────────────

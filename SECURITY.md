@@ -31,8 +31,23 @@ Rolling windows, enforced in media-service (`/upload`) and shared across all acc
   `GET` shows linked accounts and 30-day usage. Artists see their own usage at `GET /upload/quota`.
 - Signup: max 3 accounts per person key, disposable-email domains refused.
 
+## Anti-farm intake (no admin time for obvious abuse)
+Every application is triaged automatically (`services/auth-service/src/lib/intakeRisk.ts`):
+- **Auto-reject** (applicant sees a neutral "in review" message, never the reason): honeypot field filled, disposable email,
+  reserved/impersonating artist name, payout destination or sample link already tied to a rejected application,
+  3+ live applications (or 8+ in 30 days) from one network.
+- **Auto-hold** (waitlist, out of your queue): risk score 5+ from shared payout / sample / links, same network,
+  near-identical artist name, copy-pasted description, instant application after signup.
+- **Auto-merge**: accounts that share a payout destination, sample link or profile link become one person
+  (`User.personGroup`), so they share a single upload quota.
+- A rejection or hold cannot be washed away by resubmitting.
+- `GET /api/intake/admin/list` shows only clean applications, cleanest first. `?status=waitlist|rejected` shows the
+  automatic ones; `POST /api/intake/admin/approve-clean` approves every fully clean pending application in one call.
+- A payout email is required to apply. Email verification (`/api/auth/verify-email/send|confirm`) is required to apply
+  as soon as SMTP is configured.
+
 ## Required environment variables
-`JWT_SECRET` (all services, shared from auth), `AUDIT_IP_SALT` (production requires it; no public default),
+`JWT_SECRET` (all services, shared from auth), `AUDIT_IP_SALT` (generated once on auth, shared to media/royalty; production requires it),
 `ALLOWED_ORIGINS`, `RESERVED_HANDLE_ALLOWED_EMAILS`, `LICENSE_GOVERNING_LAW`, Stripe keys, optional SMTP vars
 (`SMTP_HOST`, `SMTP_PORT`, `NOTIFY_EMAIL_USER`, `NOTIFY_EMAIL_PASS`, `FOUNDERS_NOTIFY_TO`).
 
