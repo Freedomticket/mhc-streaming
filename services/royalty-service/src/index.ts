@@ -2,8 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { prisma, canActForArtist } from '@mhc/database';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, authenticateToken, requireAdminRole, AuthRequest } from '@mhc/common';
 import playsRouter from './routes/plays';
 import reportsRouter from './routes/reports';
 import { qualifyPlays } from './jobs/qualify-plays';
@@ -15,12 +15,13 @@ const app = express();
 const PORT = process.env.PORT || 3007;
 
 // Middleware
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 
 // ==================== HEALTH CHECK ====================
 
@@ -50,9 +51,14 @@ app.get('/health', (req, res) => {
 /**
  * Get artist royalty stats
  */
-app.get('/api/royalty/artist/:artistId/stats', async (req, res) => {
+app.get('/api/royalty/artist/:artistId/stats', authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { artistId } = req.params;
+    if (!(await canActForArtist(req.user, artistId))) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You do not control this artist profile' })
+      );
+    }
 
     const artist = await prisma.artist.findUnique({
       where: { id: artistId },
@@ -101,9 +107,14 @@ app.get('/api/royalty/artist/:artistId/stats', async (req, res) => {
 /**
  * Get artist payout history
  */
-app.get('/api/royalty/artist/:artistId/payouts', async (req, res) => {
+app.get('/api/royalty/artist/:artistId/payouts', authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { artistId } = req.params;
+    if (!(await canActForArtist(req.user, artistId))) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You do not control this artist profile' })
+      );
+    }
 
     const payouts = await prisma.royaltyPayout.findMany({
       where: { artistId },
@@ -125,7 +136,7 @@ app.get('/api/royalty/artist/:artistId/payouts', async (req, res) => {
 /**
  * Get system-wide royalty stats (admin)
  */
-app.get('/api/royalty/admin/stats', async (req, res) => {
+app.get('/api/royalty/admin/stats', authenticateToken, requireAdminRole, async (req: AuthRequest, res) => {
   try {
     const totalArtists = await prisma.artist.count();
     const totalStreams = await prisma.streamEvent.count({ where: { qualified: true } });

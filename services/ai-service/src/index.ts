@@ -3,22 +3,33 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, authenticateToken, AuthRequest } from '@mhc/common';
+import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3009;
 
+app.set('trust proxy', 1);
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use(apiLimiter);
 app.use(helmet());
+
+// Cap list sizes so nobody can scrape the catalogue in one request
+function clampLimit(v: unknown, max = 50): number {
+  const n = parseInt(String(v), 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), max) : 10;
+}
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -38,7 +49,7 @@ app.get('/api/ai/recommendations/videos', async (req, res) => {
     const popularVideos = await prisma.video.findMany({
       where: { status: 'READY' },
       orderBy: { viewCount: 'desc' },
-      take: parseInt(limit as string),
+      take: clampLimit(limit),
       include: {
         user: {
           select: {
@@ -73,7 +84,7 @@ app.get('/api/ai/recommendations/creators', async (req, res) => {
       where: { 
         role: 'CREATOR',
       },
-      take: parseInt(limit as string),
+      take: clampLimit(limit),
       include: {
         _count: {
           select: {
@@ -126,7 +137,7 @@ app.get('/api/ai/similar/videos/:videoId', async (req, res) => {
           { status: 'READY' },
         ],
       },
-      take: parseInt(limit as string),
+      take: clampLimit(limit),
       orderBy: { viewCount: 'desc' },
       include: {
         user: {
@@ -150,7 +161,7 @@ app.get('/api/ai/similar/videos/:videoId', async (req, res) => {
 });
 
 // Auto-tag video (category detection, mood, etc.)
-app.post('/api/ai/auto-tag', async (req, res) => {
+app.post('/api/ai/auto-tag', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { videoId } = req.body;
     

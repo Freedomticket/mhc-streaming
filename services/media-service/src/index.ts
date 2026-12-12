@@ -9,6 +9,8 @@ import crypto from 'crypto';
 import { prisma } from '@mhc/database';
 import {
   authenticateToken,
+  optionalAuth,
+  getIpSalt,
   AuthRequest,
   validateUploadRights,
   normalizeIsrc,
@@ -23,6 +25,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3003;
 
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
@@ -88,7 +91,7 @@ async function requireOnboarded(req: AuthRequest, res: Response, next: express.N
 function hashIp(ip: string | undefined): string {
   return crypto
     .createHash('sha256')
-    .update((ip || 'unknown') + (process.env.AUDIT_IP_SALT || 'mhc-salt'))
+    .update((ip || 'unknown') + getIpSalt())
     .digest('hex')
     .slice(0, 32);
 }
@@ -365,26 +368,50 @@ app.delete('/merch/:id', authenticateToken, async (req: AuthRequest, res: Respon
   }
 });
 
+// A file id is the UUID minted at upload. Anything else (dots, slashes, prefixes) is
+// rejected, which also closes path traversal and prefix enumeration.
+const FILE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Resolve an id to a stored filename only if the caller may see it.
+ * Tracks that are not active (pending review, rejected, removed) are visible
+ * only to their uploader and admins, so unreviewed or illegal uploads are never
+ * publicly served.
+ */
+async function resolveServableFile(
+  id: string,
+  user: { userId: string; role: string } | undefined
+): Promise<string | null> {
+  if (!FILE_ID_RE.test(id)) return null;
+  const file = fs.readdirSync(UPLOAD_DIR).find(f => path.basename(f, path.extname(f)) === id);
+  if (!file) return null;
+  const track = await prisma.track.findFirst({ where: { fileId: id }, select: { status: true, userId: true } });
+  if (track && track.status !== 'active') {
+    const allowed = !!user && (user.role === 'ADMIN' || user.userId === track.userId);
+    if (!allowed) return null;
+  }
+  return file;
+}
+
 // ── Get file info ─────────────────────────────────────────────────────────────
-app.get('/info/:id', (req: Request, res: Response) => {
+app.get('/info/:id', optionalAuth, async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const files = fs.readdirSync(UPLOAD_DIR).filter(f => f.startsWith(id));
-  if (files.length === 0) {
+  const file = await resolveServableFile(id, req.user);
+  if (!file) {
     return res.status(404).json({ error: 'Media not found' });
   }
-  const file = files[0];
   const stat = fs.statSync(path.join(UPLOAD_DIR, file));
   return res.json({ id, filename: file, size: stat.size, createdAt: stat.birthtime });
 });
 
 // ── Stream / serve file ───────────────────────────────────────────────────────
-app.get('/stream/:id', (req: Request, res: Response) => {
+app.get('/stream/:id', optionalAuth, async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const files = fs.readdirSync(UPLOAD_DIR).filter(f => f.startsWith(id));
-  if (files.length === 0) {
+  const file = await resolveServableFile(id, req.user);
+  if (!file) {
     return res.status(404).json({ error: 'Media not found' });
   }
-  const filePath = path.join(UPLOAD_DIR, files[0]);
+  const filePath = path.join(UPLOAD_DIR, file);
   const stat = fs.statSync(filePath);
   const range = req.headers.range;
 
@@ -392,6 +419,10 @@ app.get('/stream/:id', (req: Request, res: Response) => {
     const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
     const start = parseInt(startStr, 10);
     const end = endStr ? parseInt(endStr, 10) : stat.size - 1;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end >= stat.size || start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+      return res.end();
+    }
     const chunkSize = end - start + 1;
     res.writeHead(206, {
       'Content-Range': `bytes ${start}-${end}/${stat.size}`,

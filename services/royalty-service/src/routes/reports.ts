@@ -12,9 +12,13 @@
 import { Router, Request, Response } from 'express';
 import { readFile } from 'fs/promises';
 import { prisma } from '@mhc/database';
+import { authenticateToken, requireAdminRole } from '@mhc/common';
 import { generateDdexReport, generateMonthlyReport } from '../ddex/generate-ern';
 
 const router = Router();
+
+// DDEX reports contain royalty data and trigger delivery to third parties: admin only.
+router.use(authenticateToken, requireAdminRole);
 
 // ── GET /api/reports ──────────────────────────────────────────────────────────
 

@@ -2,14 +2,19 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { prisma, canActForArtist } from '@mhc/database';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, authenticateToken, AuthRequest } from '@mhc/common';
+import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3010;
 
+app.set('trust proxy', 1);
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use(apiLimiter);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
@@ -17,8 +22,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -51,13 +56,18 @@ app.get('/api/pod/products', async (req, res) => {
 });
 
 // Create custom merch design
-app.post('/api/pod/designs', async (req, res) => {
+app.post('/api/pod/designs', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { artistId, productType, designUrl, title, description } = req.body;
     
-    if (!artistId || !productType || !designUrl || !title) {
+    if (!artistId || !productType || !designUrl || !title || typeof designUrl !== 'string' || !/^https:\/\//i.test(designUrl)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Missing required fields' })
+        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Missing or invalid fields (designUrl must be https)' })
+      );
+    }
+    if (!(await canActForArtist(req.user, artistId))) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You do not control this artist profile' })
       );
     }
     
@@ -85,9 +95,14 @@ app.post('/api/pod/designs', async (req, res) => {
 });
 
 // Get artist's designs
-app.get('/api/pod/designs/:artistId', async (req, res) => {
+app.get('/api/pod/designs/:artistId', authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { artistId } = req.params;
+    if (!(await canActForArtist(req.user, artistId))) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You do not control this artist profile' })
+      );
+    }
     
     // In production, query Design model
     res.json(successResponse({
@@ -103,11 +118,12 @@ app.get('/api/pod/designs/:artistId', async (req, res) => {
 });
 
 // Create order
-app.post('/api/pod/orders', async (req, res) => {
+app.post('/api/pod/orders', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { userId, designId, productType, size, quantity, shippingAddress } = req.body;
+    const userId = req.user!.userId;
+    const { designId, productType, size, quantity, shippingAddress } = req.body;
     
-    if (!userId || !designId || !productType || !size || !quantity || !shippingAddress) {
+    if (!designId || !productType || !size || !shippingAddress || !Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
         errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Missing required fields' })
       );
@@ -139,7 +155,7 @@ app.post('/api/pod/orders', async (req, res) => {
 });
 
 // Get order status
-app.get('/api/pod/orders/:orderId', async (req, res) => {
+app.get('/api/pod/orders/:orderId', authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { orderId } = req.params;
     

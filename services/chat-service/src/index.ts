@@ -5,7 +5,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import crypto from 'crypto';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, verifyAccessTokenString } from '@mhc/common';
 
 dotenv.config();
 
@@ -20,12 +21,13 @@ const io = new Server(httpServer, {
 
 const PORT = process.env.PORT || 3008;
 
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '64kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -45,13 +47,13 @@ app.get('/api/chat/:streamId/messages', async (req, res) => {
     const messages = await prisma.chatMessage.findMany({
       where: { streamId },
       orderBy: { createdAt: 'asc' },
-      take: parseInt(limit as string, 10),
+      take: Math.min(Math.max(parseInt(limit as string, 10) || 50, 1), 100),
     });
 
     res.json(successResponse({
       streamId,
       messages,
-      limit: parseInt(limit as string, 10),
+      limit: Math.min(Math.max(parseInt(limit as string, 10) || 50, 1), 100),
     }));
   } catch (error) {
     console.error('Get messages error:', error);
@@ -62,54 +64,86 @@ app.get('/api/chat/:streamId/messages', async (req, res) => {
 });
 
 // WebSocket connection handling
+//
+// Identity comes ONLY from a verified JWT sent in the handshake
+// (socket.handshake.auth.token). Client-supplied userId/username are ignored, so
+// nobody can speak as ISM, NO FM or any other account.
+const MAX_MESSAGE_LENGTH = 500;
+const MIN_MESSAGE_INTERVAL_MS = 1000;
+const STREAM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+io.use(async (socket, next) => {
+  try {
+    const user = verifyAccessTokenString(socket.handshake.auth?.token);
+    if (!user) return next(new Error('Authentication required'));
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.userId },
+      select: { id: true, username: true, displayName: true },
+    });
+    if (!dbUser) return next(new Error('Authentication required'));
+    socket.data.userId = dbUser.id;
+    socket.data.username = dbUser.displayName || dbUser.username;
+    socket.data.lastMessageAt = 0;
+    next();
+  } catch {
+    next(new Error('Authentication required'));
+  }
+});
+
 io.on('connection', (socket) => {
-  console.log(`User connected: ${socket.id}`);
-  
-  // Join stream room
-  socket.on('join-stream', (streamId: string) => {
+  console.log(`User connected: ${socket.id} (${socket.data.userId})`);
+
+  socket.on('join-stream', (streamId: unknown) => {
+    if (typeof streamId !== 'string' || !STREAM_ID_RE.test(streamId)) return;
     socket.join(streamId);
-    console.log(`Socket ${socket.id} joined stream ${streamId}`);
     socket.to(streamId).emit('user-joined', { socketId: socket.id });
   });
-  
-  // Leave stream room
-  socket.on('leave-stream', (streamId: string) => {
+
+  socket.on('leave-stream', (streamId: unknown) => {
+    if (typeof streamId !== 'string' || !STREAM_ID_RE.test(streamId)) return;
     socket.leave(streamId);
-    console.log(`Socket ${socket.id} left stream ${streamId}`);
     socket.to(streamId).emit('user-left', { socketId: socket.id });
   });
-  
-  // Send chat message
-  socket.on('chat-message', async (data: { streamId: string; userId: string; message: string; username?: string }) => {
-    const { streamId, userId, message, username } = data;
-    
-    // Broadcast message to all users in the stream
+
+  socket.on('chat-message', async (data: { streamId?: unknown; message?: unknown }) => {
+    if (!data || typeof data.streamId !== 'string' || !STREAM_ID_RE.test(data.streamId)) return;
+    if (typeof data.message !== 'string') return;
+    // Must have joined the room to speak in it
+    if (!socket.rooms.has(data.streamId)) return;
+
+    const now = Date.now();
+    if (now - socket.data.lastMessageAt < MIN_MESSAGE_INTERVAL_MS) {
+      socket.emit('chat-error', { code: 'RATE_LIMIT', message: 'You are sending messages too fast' });
+      return;
+    }
+    // Strip control characters, trim, cap length
+    const message = data.message.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_MESSAGE_LENGTH);
+    if (!message) return;
+    socket.data.lastMessageAt = now;
+
     const messageData = {
-      id: `msg_${Date.now()}`,
-      streamId,
-      userId,
-      username: username || 'Anonymous',
+      id: `msg_${crypto.randomUUID()}`,
+      streamId: data.streamId,
+      userId: socket.data.userId as string,
+      username: socket.data.username as string,
       message,
       timestamp: new Date().toISOString(),
     };
-    
-    io.to(streamId).emit('chat-message', messageData);
+
+    io.to(data.streamId).emit('chat-message', messageData);
 
     // Persist to database (fire-and-forget; don't block socket response)
     prisma.chatMessage.create({
       data: {
         id: messageData.id,
-        streamId,
-        userId,
+        streamId: messageData.streamId,
+        userId: messageData.userId,
         username: messageData.username,
         message,
       },
     }).catch((err: Error) => console.error('Chat persist error:', err));
-
-    console.log(`Chat message in ${streamId} from ${username}: ${message}`);
   });
-  
-  // Handle disconnect
+
   socket.on('disconnect', () => {
     console.log(`User disconnected: ${socket.id}`);
   });

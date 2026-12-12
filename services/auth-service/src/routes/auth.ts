@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
-import { registerSchema, loginSchema, successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { registerSchema, loginSchema, successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, isReservedHandle, canUseReservedHandle } from '@mhc/common';
 import { hashPassword, comparePassword } from '../utils/password';
 import { generateTokens, verifyRefreshToken, verifyAccessToken } from '../utils/jwt';
 
@@ -24,6 +24,29 @@ const strictAuthLimiter = rateLimit({
   },
 });
 
+// Per-account lockout: slows credential stuffing that rotates IPs (botnets, AI agents).
+// In-memory per instance; add a shared store (Redis/Postgres) if you scale out.
+const FAIL_LIMIT = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const failedLogins = new Map<string, { count: number; first: number }>();
+
+function isLocked(key: string): boolean {
+  const f = failedLogins.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > LOCK_MS) { failedLogins.delete(key); return false; }
+  return f.count >= FAIL_LIMIT;
+}
+function recordFailure(key: string) {
+  const f = failedLogins.get(key);
+  if (!f || Date.now() - f.first > LOCK_MS) failedLogins.set(key, { count: 1, first: Date.now() });
+  else f.count++;
+  if (failedLogins.size > 50000) failedLogins.clear(); // bound memory under attack
+}
+
+// A real bcrypt hash of a random string: compared when the account doesn't exist so
+// response time doesn't reveal which emails are registered.
+const DUMMY_HASH_PROMISE: Promise<string> = hashPassword(require('crypto').randomBytes(16).toString('hex'));
+
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100, // More lenient for general endpoints
@@ -35,7 +58,23 @@ const generalLimiter = rateLimit({
 router.post('/register', strictAuthLimiter, async (req, res) => {
   try {
     const validatedData = registerSchema.parse(req.body);
-    
+    validatedData.email = validatedData.email.trim().toLowerCase();
+
+    // Reserved / look-alike handles (ISM, NO FM, Bezalel, staff names) can only be
+    // registered by the founder emails listed in RESERVED_HANDLE_ALLOWED_EMAILS.
+    if (
+      (isReservedHandle(validatedData.username) ||
+        (validatedData.displayName && isReservedHandle(validatedData.displayName))) &&
+      !canUseReservedHandle(validatedData.email)
+    ) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(
+        errorResponse({
+          code: ERROR_CODES.VALIDATION_ERROR,
+          message: 'That name is reserved. Please choose another.',
+        })
+      );
+    }
+
     // Check if user already exists
     const existingUser = await prisma.user.findFirst({
       where: {
@@ -143,10 +182,20 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
 router.post('/login', strictAuthLimiter, async (req, res) => {
   try {
     const validatedData = loginSchema.parse(req.body);
+    const emailKey = validatedData.email.trim().toLowerCase();
+
+    if (isLocked(emailKey)) {
+      return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json(
+        errorResponse({
+          code: ERROR_CODES.RATE_LIMIT_EXCEEDED,
+          message: 'Too many failed attempts for this account. Try again in 15 minutes.',
+        })
+      );
+    }
     
-    // Find user
-    const user = await prisma.user.findUnique({
-      where: { email: validatedData.email },
+    // Find user (case-insensitive so Foo@x.com and foo@x.com are the same account)
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: emailKey, mode: 'insensitive' } },
       select: {
         id: true,
         email: true,
@@ -159,6 +208,8 @@ router.post('/login', strictAuthLimiter, async (req, res) => {
     });
     
     if (!user || !user.passwordHash) {
+      await comparePassword(validatedData.password, await DUMMY_HASH_PROMISE).catch(() => false);
+      recordFailure(emailKey);
       return res.status(HTTP_STATUS.UNAUTHORIZED).json(
         errorResponse({
           code: ERROR_CODES.INVALID_CREDENTIALS,
@@ -171,6 +222,7 @@ router.post('/login', strictAuthLimiter, async (req, res) => {
     const isValidPassword = await comparePassword(validatedData.password, user.passwordHash);
     
     if (!isValidPassword) {
+      recordFailure(emailKey);
       return res.status(HTTP_STATUS.UNAUTHORIZED).json(
         errorResponse({
           code: ERROR_CODES.INVALID_CREDENTIALS,
@@ -179,6 +231,8 @@ router.post('/login', strictAuthLimiter, async (req, res) => {
       );
     }
     
+    failedLogins.delete(emailKey);
+
     // Update last login
     await prisma.user.update({
       where: { id: user.id },

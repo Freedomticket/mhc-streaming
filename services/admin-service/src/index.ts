@@ -12,6 +12,7 @@ import payoutRoutes from './routes/payouts';
 import spotlightRoutes from './routes/spotlight';
 import trackRoutes from './routes/tracks';
 import syncQuoteRoutes from './routes/syncQuotes';
+import artistRoutes from './routes/artists';
 import { getFrontPageRotation } from './lib/spotlight';
 import { successResponse } from '@mhc/common';
 
@@ -22,7 +23,11 @@ const PORT = process.env.PORT || 3012;
 
 // Middleware
 app.use(helmet());
-app.use(cors());
+app.set('trust proxy', 1);
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
+  credentials: true,
+}));
 app.use(express.json());
 
 // Health check
@@ -50,6 +55,7 @@ app.use('/api/admin/payouts', requireAdmin, payoutRoutes);
 app.use('/api/admin/spotlight', requireAdmin, spotlightRoutes);
 app.use('/api/admin/tracks', requireAdmin, trackRoutes);
 app.use('/api/admin/sync-quotes', requireAdmin, syncQuoteRoutes);
+app.use('/api/admin/artists', requireAdmin, artistRoutes);
 
 // 404 handler
 app.use((req, res) => {

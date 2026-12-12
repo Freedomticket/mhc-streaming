@@ -342,6 +342,10 @@ model Artist {
   bio   String?
   theme String  @default("INFERNO")
 
+  // The only account (besides admins) allowed to act for this artist profile.
+  // Unset = nobody but admins. Set via the admin owner route.
+  ownerUserId String?
+
   // Industry identifiers for rights management
   iswc String? @unique // International Standard Musical Work Code (composition)
   isrc String? @unique // International Standard Recording Code (recording)
@@ -382,6 +386,7 @@ model Artist {
   ismPriority  IsmPriorityArtist? // ISM priority status
 
   @@index([slug])
+  @@index([ownerUserId])
   @@index([iswc])
   @@index([isrc])
   @@index([tier])

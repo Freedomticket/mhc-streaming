@@ -16,7 +16,8 @@
 import { Router, Request, Response } from 'express';
 import { createHash } from 'crypto';
 import rateLimit from 'express-rate-limit';
-import { prisma } from '@mhc/database';
+import { prisma, canActForArtist } from '@mhc/database';
+import { authenticateToken, requireAdminRole, getIpSalt, AuthRequest } from '@mhc/common';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ const playIngestLimiter = rateLimit({
 
 function hashIp(ip: string): string {
   // One-way hash — we never store raw IPs (privacy + GDPR)
-  return createHash('sha256').update(ip + (process.env.AUDIT_IP_SALT || 'mhc-salt')).digest('hex').slice(0, 32);
+  return createHash('sha256').update(ip + getIpSalt()).digest('hex').slice(0, 32);
 }
 
 function normalizeIsrc(raw: string): string | null {
@@ -172,7 +173,7 @@ router.post('/event', playIngestLimiter, async (req: Request, res: Response) => 
 
 // ── GET /api/plays/isrc/:isrc/stats ──────────────────────────────────────────
 
-router.get('/isrc/:isrc/stats', async (req: Request, res: Response) => {
+router.get('/isrc/:isrc/stats', authenticateToken, requireAdminRole, async (req: Request, res: Response) => {
   try {
     const isrc = normalizeIsrc(req.params.isrc);
     if (!isrc) {
@@ -225,9 +226,12 @@ router.get('/isrc/:isrc/stats', async (req: Request, res: Response) => {
 
 // ── GET /api/plays/artist/:artistId/stats ─────────────────────────────────────
 
-router.get('/artist/:artistId/stats', async (req: Request, res: Response) => {
+router.get('/artist/:artistId/stats', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { artistId } = req.params;
+    if (!(await canActForArtist((req as AuthRequest).user, artistId))) {
+      return res.status(403).json({ error: 'You do not control this artist profile', code: 'FORBIDDEN' });
+    }
 
     const now = new Date();
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);

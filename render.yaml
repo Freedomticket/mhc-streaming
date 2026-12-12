@@ -21,6 +21,18 @@ services:
     buildCommand: npm install --include=dev && npx prisma generate --schema=packages/database/prisma/schema.prisma && npm run build --workspace=@mhc/database && npm run build --workspace=@mhc/common && npm run build --workspace=@mhc/auth-service
     startCommand: npm start --workspace=@mhc/auth-service
     envVars:
+      - key: RESERVED_HANDLE_ALLOWED_EMAILS
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: NOTIFY_EMAIL_USER
+        sync: false
+      - key: NOTIFY_EMAIL_PASS
+        sync: false
+      - key: FOUNDERS_NOTIFY_TO
+        sync: false
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -79,6 +91,8 @@ services:
     buildCommand: bash services/media-service/render-build.sh
     startCommand: cd services/media-service && npm start
     envVars:
+      - key: AUDIT_IP_SALT
+        generateValue: true
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -142,6 +156,13 @@ services:
     buildCommand: bash services/royalty-service/render-build.sh
     startCommand: cd services/royalty-service && npm start
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
+      - key: AUDIT_IP_SALT
+        generateValue: true
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -162,6 +183,11 @@ services:
     buildCommand: bash services/stream-service/render-build.sh
     startCommand: cd services/stream-service && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -182,6 +208,11 @@ services:
     buildCommand: bash services/analytics-service/render-build.sh
     startCommand: cd services/analytics-service && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -202,6 +233,11 @@ services:
     buildCommand: bash services/moderation-service/render-build.sh
     startCommand: cd services/moderation-service && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -222,6 +258,11 @@ services:
     buildCommand: bash services/chat-service/render-build.sh
     startCommand: cd services/chat-service && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -242,6 +283,11 @@ services:
     buildCommand: bash services/ai-service/render-build.sh
     startCommand: cd services/ai-service && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -262,6 +308,11 @@ services:
     buildCommand: bash services/pod/render-build.sh
     startCommand: cd services/pod && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -282,6 +333,11 @@ services:
     buildCommand: bash services/premium-gen/render-build.sh
     startCommand: cd services/premium-gen && node dist/index.js
     envVars:
+      - key: JWT_SECRET
+        fromService:
+          name: mhc-auth-service
+          type: web
+          envVarKey: JWT_SECRET
       - key: NODE_ENV
         value: production
       - key: PORT

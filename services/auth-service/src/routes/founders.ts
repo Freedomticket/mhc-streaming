@@ -33,13 +33,29 @@ const applyRateLimit = rateLimit({
 });
 
 // ── Email transport (lazy — only created when needed) ──────────────────────
+// Applicant-supplied text goes into an HTML email: escape it so nobody can inject
+// markup or phishing links into the owner's inbox.
+function esc(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getMailTransport() {
+  // Provider-neutral SMTP (any host you control or choose) - no Google dependency.
+  const host = process.env.SMTP_HOST;
   const user = process.env.NOTIFY_EMAIL_USER;
   const pass = process.env.NOTIFY_EMAIL_PASS;
-  if (!user || !pass) return null;
+  if (!host || !user || !pass) return null;
 
+  const port = parseInt(process.env.SMTP_PORT || '587', 10);
   return nodemailer.createTransport({
-    service: 'gmail',
+    host,
+    port,
+    secure: port === 465,
     auth: { user, pass },
   });
 }
@@ -58,7 +74,7 @@ async function sendFounderNotification(application: {
 }) {
   const transport = getMailTransport();
   if (!transport) {
-    console.warn('[founders] NOTIFY_EMAIL_USER/PASS not set — skipping notification email');
+    console.warn('[founders] SMTP_HOST/NOTIFY_EMAIL_USER/NOTIFY_EMAIL_PASS not set — skipping notification email');
     return;
   }
 
@@ -67,8 +83,8 @@ async function sendFounderNotification(application: {
 
   await transport.sendMail({
     from: `"MHC Streaming" <${process.env.NOTIFY_EMAIL_USER}>`,
-    to: 'sovereignsoundpublishing@gmail.com',
-    subject: `${realmEmoji} New Founder Application — ${application.artistName} (${application.genre})`,
+    to: process.env.FOUNDERS_NOTIFY_TO || process.env.NOTIFY_EMAIL_USER,
+    subject: `${realmEmoji} New Founder Application — ${esc(application.artistName)} (${esc(application.genre)})`,
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; color: #111;">
         <div style="background: #0a0a0c; padding: 24px 28px; border-radius: 6px 6px 0 0;">
@@ -77,23 +93,23 @@ async function sendFounderNotification(application: {
         </div>
         <div style="border: 1px solid #e5e7eb; border-top: none; padding: 28px; border-radius: 0 0 6px 6px;">
           <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-            <tr><td style="padding: 8px 0; color: #6b7280; width: 130px;">Artist Name</td><td style="padding: 8px 0; font-weight: 600;">${application.artistName}</td></tr>
-            <tr><td style="padding: 8px 0; color: #6b7280;">Full Name</td><td style="padding: 8px 0;">${application.firstName} ${application.lastName}</td></tr>
-            <tr><td style="padding: 8px 0; color: #6b7280;">Email</td><td style="padding: 8px 0;"><a href="mailto:${application.email}">${application.email}</a></td></tr>
-            <tr><td style="padding: 8px 0; color: #6b7280;">Genre</td><td style="padding: 8px 0;">${application.genre}</td></tr>
+            <tr><td style="padding: 8px 0; color: #6b7280; width: 130px;">Artist Name</td><td style="padding: 8px 0; font-weight: 600;">${esc(application.artistName)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #6b7280;">Full Name</td><td style="padding: 8px 0;">${esc(application.firstName)} ${esc(application.lastName)}</td></tr>
+            <tr><td style="padding: 8px 0; color: #6b7280;">Email</td><td style="padding: 8px 0;"><a href="mailto:${esc(application.email)}">${esc(application.email)}</a></td></tr>
+            <tr><td style="padding: 8px 0; color: #6b7280;">Genre</td><td style="padding: 8px 0;">${esc(application.genre)}</td></tr>
             <tr><td style="padding: 8px 0; color: #6b7280;">Realm</td><td style="padding: 8px 0;">${realmEmoji} ${application.realm.charAt(0).toUpperCase() + application.realm.slice(1)}</td></tr>
-            ${application.links ? `<tr><td style="padding: 8px 0; color: #6b7280;">Links</td><td style="padding: 8px 0;"><a href="${application.links}">${application.links}</a></td></tr>` : ''}
+            ${application.links ? `<tr><td style="padding: 8px 0; color: #6b7280;">Links</td><td style="padding: 8px 0;"><a href="${/^https?:\/\//i.test(application.links || '') ? esc(application.links) : '#'}">${esc(application.links)}</a></td></tr>` : ''}
             <tr><td style="padding: 8px 0; color: #6b7280;">Applied</td><td style="padding: 8px 0;">${new Date(application.appliedAt).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })} PT</td></tr>
             <tr><td style="padding: 8px 0; color: #6b7280;">Spots Left</td><td style="padding: 8px 0; font-weight: 600;">${spotsLeft} of ${FOUNDER_LIMIT}</td></tr>
           </table>
 
           <div style="margin-top: 20px; padding: 16px; background: #f9fafb; border-radius: 4px; border-left: 3px solid #0a0a0c;">
             <p style="margin: 0 0 6px; font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.1em;">Why they want to join</p>
-            <p style="margin: 0; font-size: 14px; line-height: 1.6;">${application.why.replace(/\n/g, '<br>')}</p>
+            <p style="margin: 0; font-size: 14px; line-height: 1.6;">${esc(application.why).replace(/\n/g, '<br>')}</p>
           </div>
 
           <div style="margin-top: 24px; display: flex; gap: 12px;">
-            <a href="mailto:${application.email}?subject=Welcome to MHC Streaming — Your Founding Artist Spot&body=Hi ${application.firstName},%0D%0A%0D%0AWelcome to MHC Streaming. You're in."
+            <a href="mailto:${esc(application.email)}?subject=Welcome to MHC Streaming — Your Founding Artist Spot&body=Hi ${esc(application.firstName)},%0D%0A%0D%0AWelcome to MHC Streaming. You're in."
                style="display: inline-block; padding: 10px 20px; background: #0a0a0c; color: #c9a84c; text-decoration: none; border-radius: 4px; font-size: 13px; font-weight: 600;">
               ✓ Reply to Approve
             </a>
@@ -110,6 +126,15 @@ async function sendFounderNotification(application: {
 router.post('/apply', applyRateLimit, async (req: Request, res: Response) => {
   try {
     const { firstName, lastName, artistName, email, genre, links, why, realm } = req.body;
+
+    // Types and sizes: every field is a bounded string (blocks oversized/injected payloads)
+    const limits: Array<[unknown, number]> = [[firstName, 80], [lastName, 80], [artistName, 120], [email, 254], [genre, 80], [links ?? '', 500], [why, 3000], [realm, 20]];
+    if (limits.some(([v, max]) => typeof v !== 'string' || v.length > max)) {
+      return res.status(400).json({ error: 'Invalid or oversized field.', code: 'INVALID_FIELDS' });
+    }
+    if (links && !/^https?:\/\//i.test(links.trim())) {
+      return res.status(400).json({ error: 'Links must start with http:// or https://', code: 'INVALID_LINKS' });
+    }
 
     // Validate required fields
     if (!firstName?.trim() || !lastName?.trim() || !artistName?.trim() || !email?.trim() || !genre?.trim() || !why?.trim() || !realm) {

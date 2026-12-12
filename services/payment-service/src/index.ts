@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import Stripe from 'stripe';
 import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG } from '@mhc/common';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG, authenticateToken, AuthRequest } from '@mhc/common';
 import {
   createHybridRouter,
   handleSyncLicensePaid,
@@ -22,6 +22,7 @@ const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2023-10-16' })
   : null;
 
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
@@ -53,15 +54,9 @@ app.get('/api/payments/tiers', (req, res) => {
 });
 
 // Get current user subscription
-app.get('/api/payments/subscription', async (req, res) => {
+app.get('/api/payments/subscription', authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { userId } = req.query;
-    
-    if (!userId) {
-      return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'userId is required' })
-      );
-    }
+    const userId = req.user!.userId; // caller's own subscription only
     
     const subscription = await prisma.subscription.findUnique({
       where: { userId: userId as string },
@@ -83,13 +78,14 @@ app.get('/api/payments/subscription', async (req, res) => {
 });
 
 // Create or upgrade subscription
-app.post('/api/payments/subscribe', async (req, res) => {
+app.post('/api/payments/subscribe', authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { userId, tier } = req.body;
+    const userId = req.user!.userId;
+    const { tier } = req.body;
     
-    if (!userId || !tier) {
+    if (!tier) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'userId and tier are required' })
+        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'tier is required' })
       );
     }
     
@@ -185,15 +181,9 @@ app.post('/api/payments/subscribe', async (req, res) => {
 });
 
 // Cancel subscription
-app.post('/api/payments/cancel', async (req, res) => {
+app.post('/api/payments/cancel', authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { userId } = req.body;
-    
-    if (!userId) {
-      return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'userId is required' })
-      );
-    }
+    const userId = req.user!.userId;
     
     const subscription = await prisma.subscription.findUnique({
       where: { userId },

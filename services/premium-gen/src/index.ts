@@ -2,14 +2,19 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
-import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { prisma, canActForArtist } from '@mhc/database';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, authenticateToken, AuthRequest } from '@mhc/common';
+import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3011;
 
+app.set('trust proxy', 1);
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use(apiLimiter);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
@@ -17,8 +22,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -30,13 +35,20 @@ app.get('/health', (req, res) => {
 });
 
 // Generate album artwork using AI
-app.post('/api/premium/generate/artwork', async (req, res) => {
+app.post('/api/premium/generate/artwork', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { artistId, prompt, style, dimensions } = req.body;
     
-    if (!artistId || !prompt) {
+    if (!artistId || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 500 ||
+        (style !== undefined && (typeof style !== 'string' || style.length > 40)) ||
+        (dimensions !== undefined && !/^\d{3,4}x\d{3,4}$/.test(String(dimensions)))) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'artistId and prompt are required' })
+        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'artistId and a prompt (max 500 chars) are required' })
+      );
+    }
+    if (!(await canActForArtist(req.user, artistId))) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You do not control this artist profile' })
       );
     }
     
@@ -98,13 +110,13 @@ app.post('/api/premium/generate/artwork', async (req, res) => {
 });
 
 // Generate promotional content
-app.post('/api/premium/generate/promo', async (req, res) => {
+app.post('/api/premium/generate/promo', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { userId, videoId, type } = req.body;
+    const { videoId, type } = req.body;
     
-    if (!userId || !videoId || !type) {
+    if (!videoId || !type) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'userId, videoId, and type are required' })
+        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'videoId and type are required' })
       );
     }
     
@@ -116,6 +128,12 @@ app.post('/api/premium/generate/promo', async (req, res) => {
     if (!video) {
       return res.status(HTTP_STATUS.NOT_FOUND).json(
         errorResponse({ code: ERROR_CODES.NOT_FOUND, message: 'Video not found' })
+      );
+    }
+    
+    if (video.userId !== req.user!.userId && req.user!.role !== 'ADMIN') {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You can only generate content for your own videos' })
       );
     }
     
@@ -151,7 +169,7 @@ app.post('/api/premium/generate/promo', async (req, res) => {
 });
 
 // Generate video description using AI
-app.post('/api/premium/generate/description', async (req, res) => {
+app.post('/api/premium/generate/description', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { videoId, keywords } = req.body;
     
@@ -172,9 +190,15 @@ app.post('/api/premium/generate/description', async (req, res) => {
       );
     }
     
+    if (video.userId !== req.user!.userId && req.user!.role !== 'ADMIN') {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You can only generate content for your own videos' })
+      );
+    }
+    
     const userName = video.user.displayName || video.user.username;
     // Mock AI-generated description
-    const description = `"${video.title}" is a video by ${userName} that showcases their unique creative vision. ${keywords ? `Featuring elements of ${keywords.join(', ')}.` : ''}`;
+    const description = `"${video.title}" is a video by ${userName} that showcases their unique creative vision. ${Array.isArray(keywords) ? `Featuring elements of ${keywords.slice(0, 10).map(k => String(k).slice(0, 40)).join(', ')}.` : ''}`;
     
     res.json(successResponse({
       videoId,
@@ -190,9 +214,14 @@ app.post('/api/premium/generate/description', async (req, res) => {
 });
 
 // Get generation history for artist
-app.get('/api/premium/history/:artistId', async (req, res) => {
+app.get('/api/premium/history/:artistId', authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { artistId } = req.params;
+    if (!(await canActForArtist(req.user, artistId))) {
+      return res.status(HTTP_STATUS.FORBIDDEN).json(
+        errorResponse({ code: ERROR_CODES.FORBIDDEN, message: 'You do not control this artist profile' })
+      );
+    }
     const { limit = '20' } = req.query;
     
     // In production, query Generation model

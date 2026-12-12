@@ -3,13 +3,18 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, authenticateToken, AuthRequest, requireAdminRole, requireSelfOrAdmin } from '@mhc/common';
+import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3006;
 
+app.set('trust proxy', 1);
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use(apiLimiter);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
@@ -17,8 +22,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -30,18 +35,19 @@ app.get('/health', (req, res) => {
 });
 
 // Track event (generic analytics)
-app.post('/api/analytics/event', async (req, res) => {
+app.post('/api/analytics/event', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { userId, eventType, metadata } = req.body;
+    const userId = req.user!.userId;
+    const { eventType, metadata } = req.body;
     
-    if (!userId || !eventType) {
+    if (!eventType || typeof eventType !== 'string' || eventType.length > 64) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
-        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'userId and eventType are required' })
+        errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'eventType is required' })
       );
     }
     
     // Store event (simplified - in production would use time-series DB)
-    console.log(`Analytics Event: ${eventType} for user ${userId}`, metadata);
+    console.log(`Analytics Event: ${eventType.replace(/[\r\n]/g, ' ')} for user ${userId}`);
     
     res.json(successResponse({ tracked: true, eventType }));
   } catch (error) {
@@ -53,7 +59,7 @@ app.post('/api/analytics/event', async (req, res) => {
 });
 
 // Get user analytics
-app.get('/api/analytics/user/:userId', async (req, res) => {
+app.get('/api/analytics/user/:userId', authenticateToken, requireSelfOrAdmin('userId'), async (req: AuthRequest, res) => {
   try {
     const { userId } = req.params;
     const { startDate, endDate } = req.query;
@@ -136,7 +142,7 @@ app.get('/api/analytics/video/:videoId', async (req, res) => {
 });
 
 // Increment video view count
-app.post('/api/analytics/video/:videoId/view', async (req, res) => {
+app.post('/api/analytics/video/:videoId/view', writeLimiter, async (req, res) => {
   try {
     const { videoId } = req.params;
     
@@ -159,7 +165,7 @@ app.post('/api/analytics/video/:videoId/view', async (req, res) => {
 });
 
 // Get platform-wide stats
-app.get('/api/analytics/platform', async (req, res) => {
+app.get('/api/analytics/platform', authenticateToken, requireAdminRole, async (req: AuthRequest, res) => {
   try {
     const totalUsers = await prisma.user.count();
     const totalVideos = await prisma.video.count();

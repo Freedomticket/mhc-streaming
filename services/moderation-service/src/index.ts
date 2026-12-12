@@ -3,13 +3,18 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { prisma } from '@mhc/database';
-import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS } from '@mhc/common';
+import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, authenticateToken, AuthRequest, requireAdminRole, requireSelfOrAdmin } from '@mhc/common';
+import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3007;
 
+app.set('trust proxy', 1);
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use(apiLimiter);
 app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:3001'],
@@ -17,8 +22,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -30,11 +35,12 @@ app.get('/health', (req, res) => {
 });
 
 // Report content
-app.post('/api/moderation/report', async (req, res) => {
+app.post('/api/moderation/report', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
-    const { reporterId, contentType, contentId, reason, description } = req.body;
+    const reporterId = req.user!.userId;
+    const { contentType, contentId, reason, description } = req.body;
     
-    if (!reporterId || !contentType || !contentId || !reason) {
+    if (!contentType || !contentId || !reason || [contentType, contentId, reason].some(v => typeof v !== 'string' || v.length > 200) || (description && String(description).length > 2000)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
         errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Missing required fields' })
       );
@@ -66,7 +72,7 @@ app.post('/api/moderation/report', async (req, res) => {
 });
 
 // Get reports for moderation queue
-app.get('/api/moderation/reports', async (req, res) => {
+app.get('/api/moderation/reports', authenticateToken, requireAdminRole, async (req: AuthRequest, res) => {
   try {
     const { status = 'PENDING', limit = '20' } = req.query;
     
@@ -94,11 +100,12 @@ app.get('/api/moderation/reports', async (req, res) => {
 });
 
 // Take moderation action
-app.post('/api/moderation/action', async (req, res) => {
+app.post('/api/moderation/action', writeLimiter, authenticateToken, requireAdminRole, async (req: AuthRequest, res) => {
   try {
-    const { moderatorId, contentType, contentId, action, reason } = req.body;
+    const moderatorId = req.user!.userId;
+    const { contentType, contentId, action, reason } = req.body;
     
-    if (!moderatorId || !contentType || !contentId || !action) {
+    if (!contentType || !contentId || !action) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
         errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Missing required fields' })
       );
@@ -130,7 +137,7 @@ app.post('/api/moderation/action', async (req, res) => {
 });
 
 // Check content for violations (basic filter)
-app.post('/api/moderation/check', async (req, res) => {
+app.post('/api/moderation/check', writeLimiter, authenticateToken, async (req: AuthRequest, res) => {
   try {
     const { contentType, content } = req.body;
     
