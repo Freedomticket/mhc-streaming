@@ -38,3 +38,9 @@ export function cleanText(value: unknown, max: number, required: boolean): { ok:
   if (t.length > max) return { ok: false, error: `Must be ${max} characters or fewer.` };
   return { ok: true, value: t };
 }
+
+/** Creator payout rules. Money is held after a sale so refunds and disputes can land before it leaves. */
+export const PAYOUT = {
+  HOLD_DAYS: 14,
+  MIN_CENTS: 1000,
+} as const;

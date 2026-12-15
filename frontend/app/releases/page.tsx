@@ -91,7 +91,7 @@ export default function ReleasesPage() {
 
         {!loading && !needsLogin && (
           <>
-            {earn && <div style={{ ...box, marginTop: '24px' }}>Sales: <b>{earn.sales}</b> · Your earnings: <b>{dollars(earn.totalCreatorCents)}</b> <span style={{ color: '#555', fontSize: '11px' }}>(paid out by the platform; Stripe fees come from the platform share)</span></div>}
+            {earn && <div style={{ ...box, marginTop: '24px' }}>Sales: <b>{earn.sales}</b> · Your earnings: <b>{dollars(earn.totalCreatorCents)}</b> <span style={{ color: '#555', fontSize: '11px' }}>(Stripe fees come from the platform share)</span> · <Link href="/payouts" style={{ color: '#c9a84c' }}>Get paid</Link></div>}
 
             <div style={heading}>Tracks</div>
             {tracks.length === 0 && <p style={{ color: '#555', fontSize: '13px' }}>Upload a track first, then set its price here.</p>}

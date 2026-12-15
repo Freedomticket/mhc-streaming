@@ -39,6 +39,16 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] Safety: if the Stripe key is missing in production, the site now refuses checkout instead of handing out free plans.
 - [ ] Practice run in Stripe test mode: card `4242 4242 4242 4242`, any future date, any CVC. Buy Basic on the home page and see Live in the Stripe dashboard and "Welcome aboard" on the site.
 
+### 4b. Paying artists (Stripe Connect), do after section 4
+- [ ] Stripe dashboard, Connect, Get started. Choose **Platform** and **Express** accounts. Fill in the platform profile.
+- [ ] Connect settings, Express dashboard branding: add the site name and logo.
+- [ ] Connect settings, **Tax reporting**: switch on 1099 reporting so Stripe files tax forms for artists you pay. This is what makes the W-9 collection count; ask your accountant which forms you owe and by when.
+- [ ] Your Stripe account must have funds available to transfer (card sales settle after a couple of days).
+- [ ] Webhook (optional, it also refreshes live): add event `account.updated` to the same endpoint.
+- [ ] Test mode run: log in as an artist, go to /payouts, press Set up payouts, use Stripe's test details (the form offers a "skip / use test data" option in test mode), come back and see "Payouts are set up".
+- [ ] Paying out: new sales wait 14 days. To pay everyone who is ready, an ADMIN account calls `POST /api/payments/payouts/run`. To make it automatic, create a Render Cron Job (daily) that runs that call with an admin token; ask me and I will build the script.
+- [ ] If a sale is refunded after it was paid out, `GET /api/payments/payouts/clawbacks` (admin) lists it so you can decide whether to reverse the transfer in Stripe.
+
 ## 5. Media service (uploads): important
 - [ ] Open the service, **Disks**, Add Disk: name `uploads`, mount path `/var/data`, size 10 GB to start (can grow, cannot shrink).
 - [ ] Environment: `UPLOAD_DIR` = `/var/data/uploads`.

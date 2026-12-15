@@ -1167,6 +1167,8 @@ model SyncLicense {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  payoutId String? // set when the creator's share has been claimed by a payout
+
   @@index([trackId])
   @@index([buyerId])
   @@index([status])
@@ -1303,6 +1305,7 @@ model Purchase {
   stripeSessionId     String?   @unique
   stripePaymentIntent String?
   paidAt              DateTime?
+  payoutId            String? // set when the creator's share has been claimed by a payout
   createdAt           DateTime  @default(now())
 
   @@index([buyerId, status])
@@ -1310,4 +1313,48 @@ model Purchase {
   @@index([trackId])
   @@index([albumId])
   @@index([stripePaymentIntent])
+}
+
+// ── Creator payouts (Stripe Connect Express) ─────────────────────────────────
+// Stripe collects identity and tax forms (W-9 / W-8) during onboarding. We store NO tax IDs.
+
+model PayoutAccount {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  stripeAccountId  String   @unique
+  detailsSubmitted Boolean  @default(false)
+  chargesEnabled   Boolean  @default(false)
+  payoutsEnabled   Boolean  @default(false)
+  country          String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Payout {
+  id               String    @id @default(cuid())
+  userId           String
+  amountCents      Int
+  currency         String    @default("usd")
+  status           String    @default("pending") // pending | paid | failed
+  stripeTransferId String?   @unique
+  failureReason    String?
+  itemCount        Int
+  createdAt        DateTime  @default(now())
+  paidAt           DateTime?
+
+  @@index([userId, status])
+}
+
+// Append-only record of money-related actions. Never updated or deleted by the app.
+model AuditEvent {
+  id          String   @id @default(cuid())
+  actorId     String?
+  action      String
+  subjectType String?
+  subjectId   String?
+  meta        Json?
+  createdAt   DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([subjectType, subjectId])
 }

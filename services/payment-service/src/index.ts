@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import Stripe from 'stripe';
+import { createPayoutRouter, handleAccountUpdated } from './payouts';
 import { createPurchaseRouter, handlePurchasePaid, handlePurchaseRefunded } from './purchases';
 import { prisma } from '@mhc/database';
 import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG, authenticateToken, AuthRequest } from '@mhc/common';
@@ -49,6 +50,7 @@ app.get('/health', (req, res) => {
 // Production house subscriptions, sync licenses, certificates
 app.use('/api/payments', createHybridRouter(stripe));
 app.use('/api/payments', createPurchaseRouter(stripe));
+app.use('/api/payments', createPayoutRouter(stripe));
 
 // Get subscription tiers
 app.get('/api/payments/tiers', (req, res) => {
@@ -273,6 +275,10 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
         }
         break;
       }
+
+      case 'account.updated':
+        await handleAccountUpdated(event.data.object as Stripe.Account);
+        break;
 
       case 'charge.refunded':
         await handlePurchaseRefunded(event.data.object as Stripe.Charge);
