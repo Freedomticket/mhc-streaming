@@ -84,3 +84,13 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] Switch Stripe from test keys to live keys (keys, webhook secret) in one sitting.
 - [ ] Have a lawyer read the AI labels, warranties, and license text.
 - [ ] Check with your distributor/PRO about AI policies before registering Bezalel.
+
+## 10. Security lock-down before going live
+- [ ] `JWT_SECRET` is a random string of 48+ characters, the same on every service (a weak one sends you an alert email).
+- [ ] `ALERT_EMAIL_TO` is your alert address and the SMTP settings work (trigger a test by failing a login 5 times).
+- [ ] Payouts: open `/admin/payouts` as admin. Prepare, then approve with the typed amount. Nothing is ever sent without you.
+- [ ] Any sale over $200 shows under "Under review" until you clear it. Check the alert email arrives.
+- [ ] Optional: `PAYOUT_REQUIRE_SECOND_ADMIN` = `true` once you have two admins.
+- [ ] Turn on two-factor sign-in on Render, GitHub, Stripe and the alert email account.
+- [ ] GitHub, Settings, Branches: protect `master`, require the `preflight` check, block force pushes.
+- [ ] Stripe: use restricted keys; never paste keys into chat.

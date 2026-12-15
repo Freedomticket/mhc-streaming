@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import path from 'path';
-import { installCrashAlerts } from '@mhc/common';
+import { installCrashAlerts, alert } from '@mhc/common';
 import authRoutes from './routes/auth';
 import accountRoutes from './routes/account';
 import foundersRoutes from './routes/founders';
@@ -49,6 +49,14 @@ app.use('/api/intake', intakeRoutes);
 app.use(errorHandler);
 
 installCrashAlerts('auth-service');
+
+// Warn the operator (never block startup) when the signing secret is weak.
+if (process.env.NODE_ENV === 'production') {
+  const s = process.env.JWT_SECRET || '';
+  if (s.length < 32 || /changeme|secret|password|preflight|example/i.test(s)) {
+    void alert('weak_jwt_secret', 'JWT_SECRET is short or looks like a placeholder; set a random 48+ character value.', { length: s.length });
+  }
+}
 
 app.listen(PORT, () => {
   console.log(`🔐 Auth service running on port ${PORT}`);

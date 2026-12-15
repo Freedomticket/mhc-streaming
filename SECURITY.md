@@ -60,3 +60,25 @@ Every application is triaged automatically (`services/auth-service/src/lib/intak
   emergency, but it must be cleaned up in a dedicated pass. Rules for that pass: update in small batches, never use
   `npm audit fix --force` blindly, run `npm run preflight` after EVERY batch, and re-run `npm audit` to confirm the
   count went down. Re-check this item before any public launch.
+
+## Money controls (nothing moves on its own)
+- Payouts are two steps: an admin prepares a payout (`/admin/payouts`), then approves it. Preparing moves no money.
+- Approving a payout of $200 or more requires typing the exact amount.
+- Any single sale over $200 is flagged, kept out of payouts, and emailed to the operator until an admin clears it.
+- Rolling 24-hour payout cap of $1,000; hitting it alerts the operator.
+- Optional: set `PAYOUT_REQUIRE_SECOND_ADMIN=true` so the person who prepared a payout cannot approve it.
+- Prices are read from the database at checkout, never from the browser. Stripe webhook amounts are re-verified.
+- Every payout action writes an `AuditEvent`.
+
+## Dependencies
+- `npm audit fix` (non-breaking) applied; Next.js upgraded to 15.5.x and nodemailer to 10.x.
+- Known remaining: `zod` 3.x (high, memory use on oversized collections; fix is a major upgrade to 4.x, our inputs are size-capped) and a moderate `next`/`postcss` item with no non-breaking fix. Revisit after launch.
+
+## Security headers
+Frontend sends nosniff, frame deny, strict referrer policy, restrictive permissions policy and HSTS. A Content-Security-Policy is deferred until it can be tested against the live pages.
+
+## Operator checklist (outside the code)
+- Two-factor sign-in (authenticator app or hardware key) on Render, GitHub, Stripe and the alert email.
+- GitHub: protect `master`, require the `preflight` check to pass, block force-pushes.
+- Render: no personal API keys unless needed; keep any key short-lived.
+- Stripe: restricted keys only; live keys entered only in Render, never in chat or the repo.
