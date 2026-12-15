@@ -1,0 +1,67 @@
+# Render checklist (do in order, tick as you go)
+
+Rule: never paste secrets (database URL, Stripe keys, SMTP password) into chat or into any file in the repo. Type them only into Render's Environment page.
+
+Where things are in Render: open the service, then click **Environment** in the left menu. After changing a variable, click **Save, rebuild, and deploy** (or Save Changes) and wait for **Live**.
+
+## 0. Before anything: wait for green
+- [ ] Open each backend service and confirm the newest deploy says **Live** (the latest push adds password reset, public catalog, and payment fixes).
+- [ ] The auth service applies 3 database updates by itself during its build. If auth fails, open its Logs and send me the last 20 lines.
+
+## 1. Frontend (the website itself): create once
+- [ ] New + then Web Service, pick the mhc-streaming GitHub repo, branch master.
+- [ ] Name: `mhc-streaming` (the gateway already allows this exact name).
+- [ ] Root Directory: `frontend`
+- [ ] Build Command: `npm install --include=dev && npm run build`
+- [ ] Start Command: `npm start`
+- [ ] Instance type: Starter.
+- [ ] Environment: `NEXT_PUBLIC_API_URL` = the gateway address (looks like `https://mhc-api-gateway.onrender.com`, no slash at the end, no `/api`).
+- [ ] Create it, wait for Live, open the link, see the home page.
+
+## 2. Gateway (mhc-api-gateway)
+- [ ] `ALLOWED_ORIGINS` includes your frontend address (`https://mhc-streaming.onrender.com`). When the .com goes live, add it too, separated by a comma, no spaces: `https://mhc-streaming.onrender.com,https://yourname.com`
+- [ ] The six `*_SERVICE_URL` values point at the real addresses of auth, media, payment, stream, analytics, admin. Open each address plus `/health`; it should say ok.
+- [ ] Open `GATEWAY-ADDRESS/health`; it should say ok.
+
+## 3. Auth service
+- [ ] `JWT_SECRET` and `JWT_REFRESH_SECRET` are set (long random text) and `JWT_SECRET` is the SAME value on every service that has one.
+- [ ] `FRONTEND_URL` = your frontend address (used inside email links).
+- [ ] `RESERVED_HANDLE_ALLOWED_EMAILS` = your email(s), comma separated. This is how you register ISM and NO FM; nobody else can.
+- [ ] Email (needed for password reset and email confirmation): `SMTP_HOST`, `SMTP_PORT` (587), `NOTIFY_EMAIL_USER`, `NOTIFY_EMAIL_PASS`, `FOUNDERS_NOTIFY_TO`. Use any normal email sender (not Google). Without these, reset emails are silently not sent.
+- [ ] `ALLOWED_ORIGINS` includes the frontend address.
+
+## 4. Payment service (money)
+- [ ] `STRIPE_SECRET_KEY` (starts `sk_live_`; use `sk_test_` first to practice).
+- [ ] `FRONTEND_URL` = frontend address (Stripe sends buyers back here).
+- [ ] `LICENSE_GOVERNING_LAW` = the state/country named in license contracts.
+- [ ] In Stripe: Developers, Webhooks, Add endpoint. URL = `GATEWAY-ADDRESS/api/payments/webhook`. Events to tick: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`.
+- [ ] Copy the endpoint's signing secret (`whsec_...`) into Render as `STRIPE_WEBHOOK_SECRET`.
+- [ ] Safety: if the Stripe key is missing in production, the site now refuses checkout instead of handing out free plans.
+- [ ] Practice run in Stripe test mode: card `4242 4242 4242 4242`, any future date, any CVC. Buy Basic on the home page and see Live in the Stripe dashboard and "Welcome aboard" on the site.
+
+## 5. Media service (uploads): important
+- [ ] Open the service, **Disks**, Add Disk: name `uploads`, mount path `/var/data`, size 10 GB to start (can grow, cannot shrink).
+- [ ] Environment: `UPLOAD_DIR` = `/var/data/uploads`.
+- [ ] Without this, every uploaded song is deleted at the next deploy (the logs print a WARNING when this is wrong).
+- [ ] A disk means this service runs as one copy only. That is fine for now.
+
+## 6. Royalty service
+- [ ] Environment: `DDEX_PARTY_ID` (leave empty until you have a real one from DDEX), `REPORTS_DIR` = `/var/data/reports`, and add a small Disk (1 GB) mounted at `/var/data`.
+
+## 7. All other services (stream, analytics, moderation, chat, ai, pod, premium-gen, admin)
+- [ ] Each says Live and `/health` says ok.
+- [ ] `JWT_SECRET` matches the auth service.
+
+## 8. After everything is Live: test like a user
+- [ ] Register with your email, sign in.
+- [ ] Forgot password: you get an email, the link works once, the old link then fails.
+- [ ] Upload one track. Open Browse: it shows up and plays. Add it to a playlist in Library.
+- [ ] Register ISM and NO FM using the emails in `RESERVED_HANDLE_ALLOWED_EMAILS`, then give each their artist profile (admin: `PUT /api/admin/artists/:id/owner`).
+- [ ] Home page pricing: type a company name, press Get Basic, finish a Stripe test payment.
+- [ ] Speed check on the .com address (send me the link).
+
+## 9. Later (not blocking launch)
+- [ ] Custom domain: frontend service, Settings, Custom Domains, add the .com, then copy Render's DNS records to where you bought the name.
+- [ ] Switch Stripe from test keys to live keys (keys, webhook secret) in one sitting.
+- [ ] Have a lawyer read the AI labels, warranties, and license text.
+- [ ] Check with your distributor/PRO about AI policies before registering Bezalel.
