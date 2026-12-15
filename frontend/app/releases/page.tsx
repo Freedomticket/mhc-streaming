@@ -100,7 +100,7 @@ export default function ReleasesPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <div><div style={{ fontSize: '14px' }}>{t.title}</div><div style={{ fontSize: '10px', color: '#555', letterSpacing: '2px', textTransform: 'uppercase' }}>{t.status}</div></div>
                   {t.status === 'active' ? (
-                    <PriceEditor initial={t.priceCents} placeholder="1.50 min" onSave={(c) => run(() => api.patch(`/api/media/tracks/${t.id}/price`, { priceCents: c }))} />
+                    <PriceEditor initial={t.priceCents} placeholder="2.49 min" onSave={(c) => run(() => api.patch(`/api/media/tracks/${t.id}/price`, { priceCents: c }))} />
                   ) : <span style={{ color: '#555', fontSize: '11px' }}>Can be priced once it is published</span>}
                 </div>
               </div>
@@ -110,7 +110,7 @@ export default function ReleasesPage() {
             <form onSubmit={createAlbum} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} placeholder="Album title" aria-label="Album title"
                 style={{ flex: 1, minWidth: '200px', padding: '12px 16px', background: '#080808', border: '1px solid #1a1a1a', color: '#e8e0d0' }} />
-              <input value={albumPrice} onChange={(e) => setAlbumPrice(e.target.value)} inputMode="decimal" placeholder="Price (4.00 min)" aria-label="Album price in dollars"
+              <input value={albumPrice} onChange={(e) => setAlbumPrice(e.target.value)} inputMode="decimal" placeholder="Price (5.99 min)" aria-label="Album price in dollars"
                 style={{ width: '150px', padding: '12px 16px', background: '#080808', border: '1px solid #1a1a1a', color: '#e8e0d0' }} />
               <button type="submit" disabled={!title.trim()} style={{ padding: '0 24px', background: '#c9a84c', color: '#000', border: 'none', fontWeight: 700, letterSpacing: '2px', fontSize: '11px', cursor: 'pointer', opacity: title.trim() ? 1 : 0.5 }}>CREATE</button>
             </form>
@@ -124,7 +124,7 @@ export default function ReleasesPage() {
                     <Link href={`/albums/${a.id}`} style={{ color: '#e8e0d0', fontSize: '15px' }}>{a.title}</Link>
                     <div style={{ fontSize: '10px', color: '#555', letterSpacing: '2px', textTransform: 'uppercase' }}>{a.status} · {a.tracks.length} tracks</div>
                   </div>
-                  <PriceEditor initial={a.priceCents} placeholder="4.00 min" onSave={(c) => run(() => api.patch(`/api/media/albums/${a.id}`, { priceCents: c }))} />
+                  <PriceEditor initial={a.priceCents} placeholder="5.99 min" onSave={(c) => run(() => api.patch(`/api/media/albums/${a.id}`, { priceCents: c }))} />
                 </div>
                 <div style={{ marginTop: '12px', fontSize: '12px', color: '#888' }}>Tracks (tick in the order you want):</div>
                 {active.length === 0 && <div style={{ color: '#555', fontSize: '12px' }}>Publish some tracks first.</div>}

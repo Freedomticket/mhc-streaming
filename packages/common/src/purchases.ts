@@ -1,11 +1,11 @@
 // Direct sales rules shared by the media and payment services.
-// Stripe takes about 2.9% + 30 cents out of every sale, so the minimums keep the platform's
-// share from going negative on small sales. Prices are always read from the database,
+// Stripe takes about 2.9% + 30 cents out of every sale. At $2.49 the platform's 20% just covers
+// that fee plus the 5% operating reserve, with room for the fee rising over the next few years. Prices are always read from the database,
 // never from the browser.
 
 export const DIRECT_SALE = {
-  MIN_TRACK_CENTS: 150,
-  MIN_ALBUM_CENTS: 400,
+  MIN_TRACK_CENTS: 249,
+  MIN_ALBUM_CENTS: 599,
   MAX_CENTS: 50000,
   ARTIST_SHARE: 0.8,
   MAX_ALBUMS_PER_USER: 200,

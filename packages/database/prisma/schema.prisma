@@ -1189,6 +1189,8 @@ model ArtistIntake {
   sampleUrl      String?
   proRegistered  Boolean @default(false) // creator-declared
   wantsSync      Boolean @default(false)
+  toolUsed         String?   // which AI tools (if any) were used
+  rightsAttestedAt DateTime? // creator confirmed they hold the rights and will not imitate real artists
 
   status     String    @default("pending") // pending | approved | waitlist | rejected
   reviewNote String?

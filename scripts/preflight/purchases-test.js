@@ -61,19 +61,19 @@ const s1 = app.listen(0), s2 = app2.listen(0);
 
   // track price
   ok('price needs login', (await A('PATCH', '/tracks/track0002/price', null, { priceCents: 500 })).s === 401);
-  ok('price below minimum refused', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: 149 })).s === 400);
+  ok('price below minimum refused', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: 248 })).s === 400);
   ok('price above max refused', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: 50001 })).s === 400);
   ok('price string refused', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: '500' })).s === 400);
   ok('price float refused', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: 150.5 })).s === 400);
   ok('price missing refused', (await A('PATCH', '/tracks/track0002/price', 'artist01', {})).s === 400);
   ok('not-owner price 404', (await A('PATCH', '/tracks/track0002/price', 'other001', { priceCents: 500 })).s === 404);
-  ok('minimum price ok', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: 150 })).s === 200 && T.track[1].priceCents === 150);
+  ok('minimum price ok', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: 249 })).s === 200 && T.track[1].priceCents === 249);
   ok('null unsets price', (await A('PATCH', '/tracks/track0002/price', 'artist01', { priceCents: null })).s === 200 && T.track[1].priceCents === null);
 
   // albums
   ok('album needs login', (await A('POST', '/albums', null, { title: 'x' })).s === 401);
   ok('album title required', (await A('POST', '/albums', 'artist01', { title: '  ' })).s === 400);
-  ok('album price too low', (await A('POST', '/albums', 'artist01', { title: 'x', priceCents: 399 })).s === 400);
+  ok('album price too low', (await A('POST', '/albums', 'artist01', { title: 'x', priceCents: 598 })).s === 400);
   let r = await A('POST', '/albums', 'artist01', { title: ' Bezalel One ', priceCents: 1200 });
   ok('album create', r.s === 201 && r.j.album.title === 'Bezalel One' && r.j.album.status === 'draft');
   const alb = r.j.album.id;

@@ -73,7 +73,7 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] Register with your email, sign in.
 - [ ] Forgot password: you get an email, the link works once, the old link then fails.
 - [ ] Upload one track. Open Browse: it shows up and plays. Add it to a playlist in Library.
-- [ ] Releases page: set the track's price to $1.50, create an album, tick the track, set $4.00, Publish.
+- [ ] Releases page: set the track's price to $2.49, create an album, tick the track, set $5.99, Publish.
 - [ ] With a second account in Stripe test mode, buy the track (card 4242...). It appears under Purchased in Library and Download works. Refund it in Stripe: Download stops working.
 - [ ] Register ISM and NO FM using the emails in `RESERVED_HANDLE_ALLOWED_EMAILS`, then give each their artist profile (admin: `PUT /api/admin/artists/:id/owner`).
 - [ ] Home page pricing: type a company name, press Get Basic, finish a Stripe test payment.

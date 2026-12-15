@@ -70,6 +70,7 @@ router.post('/', requireAuth, applyLimit, async (req: Request, res: Response) =>
     const genre = text(b.genre, 80);
     const creationMethod = text(b.creationMethod, 20);
     const payoutEmail = text(b.payoutEmail, 254).toLowerCase();
+    const toolUsed = text(b.toolUsed, 200);
 
     if (!artistName || !genre) {
       return res.status(400).json({ error: 'artistName and genre are required.', code: 'INVALID_INPUT' });
@@ -81,7 +82,13 @@ router.post('/', requireAuth, applyLimit, async (req: Request, res: Response) =>
       return res.status(400).json({ error: `creationMethod must be one of: ${AI_STATUSES.join(', ')}`, code: 'INVALID_INPUT' });
     }
     if (!EMAIL_RE.test(payoutEmail)) {
-      return res.status(400).json({ error: 'A payout email (the PayPal address you want to be paid at) is required.', code: 'INVALID_INPUT' });
+      return res.status(400).json({ error: 'A contact email for payments is required.', code: 'INVALID_INPUT' });
+    }
+    if (b.rightsConfirmed !== true || b.noImitation !== true) {
+      return res.status(400).json({ error: 'Please confirm you hold the rights to your music and will not imitate real artists.', code: 'ATTESTATION_REQUIRED' });
+    }
+    if (creationMethod !== 'human' && !toolUsed) {
+      return res.status(400).json({ error: 'Tell us which tools you used to make your music.', code: 'INVALID_INPUT' });
     }
     const sampleUrl = httpsUrl(b.sampleUrl);
     if (b.sampleUrl && !sampleUrl) {
@@ -160,6 +167,8 @@ router.post('/', requireAuth, applyLimit, async (req: Request, res: Response) =>
       proRegistered: b.proRegistered === true,
       wantsSync: b.wantsSync === true && creationMethod !== 'ai_generated',
       payoutEmail, payoutKey, ipHash,
+      toolUsed: toolUsed || null,
+      rightsAttestedAt: new Date(),
       nameKey: nKey, sampleKey: sKey, linkKeys: lKeys, textHash: tKey || null,
       riskScore: assessment.score,
       riskFlags: assessment.flags.join(',') || null,
