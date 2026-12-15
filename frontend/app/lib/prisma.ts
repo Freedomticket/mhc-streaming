@@ -10,8 +10,20 @@ try {
 
 const globalForPrisma = global as unknown as { prisma: any }
 
-export const prisma: any = PrismaClient
-  ? (globalForPrisma.prisma ?? new PrismaClient({ log: ['error', 'warn'] }))
+function makeClient(): any {
+  if (!PrismaClient) return null
+  try {
+    return globalForPrisma.prisma ?? new PrismaClient({ log: ['error', 'warn'] })
+  } catch {
+    // Client not generated (e.g. build without `prisma generate`): never crash the build
+    return null
+  }
+}
+
+const client = makeClient()
+
+export const prisma: any = client
+  ? client
   : new Proxy(
       {},
       {
@@ -21,4 +33,4 @@ export const prisma: any = PrismaClient
       }
     )
 
-if (process.env.NODE_ENV !== 'production' && PrismaClient) globalForPrisma.prisma = prisma
+if (process.env.NODE_ENV !== 'production' && client) globalForPrisma.prisma = prisma
