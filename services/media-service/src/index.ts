@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
 import { checkUploadQuota, getPersonContext } from './quota';
+import { catalogRouter } from './catalog';
 import { playlistRouter, libraryRouter } from './playlists';
 import {
   authenticateToken,
@@ -37,9 +38,13 @@ app.use(cors({
 app.use(express.json({ limit: '256kb' }));
 app.use('/playlists', playlistRouter);
 app.use('/library', libraryRouter);
+app.use('/tracks', catalogRouter);
 
 // Local upload directory (swap for S3/Backblaze in production)
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/tmp/mhc-uploads';
+if (process.env.NODE_ENV === 'production' && UPLOAD_DIR.startsWith('/tmp')) {
+  console.warn('[media] WARNING: UPLOAD_DIR is in /tmp, so uploaded files are deleted on every redeploy. Attach a Render disk and set UPLOAD_DIR to its path.');
+}
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }

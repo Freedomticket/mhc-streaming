@@ -96,6 +96,13 @@ app.post('/api/payments/subscribe', authenticateToken, async (req: AuthRequest, 
       );
     }
     
+    // Never hand out a plan without real payment in production
+    if (!stripe && process.env.NODE_ENV === 'production') {
+      return res.status(503).json(
+        errorResponse({ code: ERROR_CODES.PAYMENT_FAILED, message: 'Payments are not configured' })
+      );
+    }
+
     // Look up user to check founder status
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
@@ -110,7 +117,7 @@ app.post('/api/payments/subscribe', authenticateToken, async (req: AuthRequest, 
     const finalPrice = isFounder ? Math.round(basePrice * 0.5) : basePrice;
     const priceLabel = isFounder ? `${tier} (Founder 50% off)` : `${tier} Subscription`;
 
-    // For development: just update the database without Stripe
+    // For development: just update the database without Stripe (guarded above)
     if (!stripe) {
       const subscription = await prisma.subscription.upsert({
         where: { userId },
@@ -142,7 +149,7 @@ app.post('/api/payments/subscribe', authenticateToken, async (req: AuthRequest, 
     }
 
     // Production: Create Stripe checkout session with founder discount applied
-    const session = await stripe.checkout.sessions.create({
+    const session = await stripe!.checkout.sessions.create({
       customer_email: user.email,
       payment_method_types: ['card'],
       line_items: [{

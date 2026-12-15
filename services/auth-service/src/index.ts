@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import path from 'path';
 import authRoutes from './routes/auth';
+import accountRoutes from './routes/account';
 import foundersRoutes from './routes/founders';
 import intakeRoutes from './routes/intake';
 import verifyEmailRoutes from './routes/verifyEmail';
@@ -38,6 +39,7 @@ app.get('/health', (req, res) => {
 
 // Routes
 app.use('/api/auth/verify-email', verifyEmailRoutes);
+app.use('/api/auth', accountRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/founders', foundersRoutes);
 app.use('/api/intake', intakeRoutes);

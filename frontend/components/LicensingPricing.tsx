@@ -7,8 +7,9 @@ import { useRouter } from 'next/navigation'
 export default function LicensingPricing() {
   const [loading, setLoading] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [company, setCompany] = useState('')
   const router = useRouter()
-  const handleTierClick = async (tierName: string, priceId?: string) => {
+  const handleTierClick = async (tierName: string) => {
     setError(null)
     setLoading(tierName)
 
@@ -31,21 +32,24 @@ export default function LicensingPricing() {
         return
       }
 
-      // Paid tiers - create checkout session
-      if (priceId) {
-        const { data } = await api.post('/api/payment/checkout', {
-          tier: tierName,
-          priceId,
-        })
-
-        if (data.success && data.data?.checkoutUrl) {
-          window.location.href = data.data.checkoutUrl
+      // Paid tiers: production house subscription (Stripe Checkout)
+      const phTier = tierName === 'Basic Tier' ? 'basic' : tierName === 'Pro Tier' ? 'pro' : null
+      if (phTier) {
+        if (!company.trim()) {
+          setError('Enter your company or production house name first.')
+          return
+        }
+        const { data } = await api.post('/api/payments/production-house/subscribe', { tier: phTier, companyName: company.trim() })
+        if (data.data?.url) {
+          window.location.href = data.data.url
+        } else if (data.data?.account) {
+          router.push('/production-house/success')
         } else {
           setError('Failed to create checkout session')
         }
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'An error occurred')
+      setError(err.response?.data?.error?.message || err.message || 'An error occurred')
     } finally {
       setLoading(null)
     }
@@ -55,7 +59,6 @@ export default function LicensingPricing() {
     {
       name: 'Free Trial',
       price: 'Free',
-      priceId: undefined,
       features: [
         'Browse music catalog',
         'Music discovery tools'
@@ -68,7 +71,6 @@ export default function LicensingPricing() {
       name: 'Basic Tier',
       price: '$99',
       period: '/month',
-      priceId: process.env.NEXT_PUBLIC_STRIPE_BASIC_PRICE_ID || 'price_basic_99',
       features: [
         '10 downloads per month',
         'Standard licensing',
@@ -82,7 +84,6 @@ export default function LicensingPricing() {
       name: 'Pro Tier',
       price: '$499',
       period: '/month',
-      priceId: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID || 'price_pro_499',
       features: [
         'Unlimited downloads',
         'TV/Film licensing',
@@ -96,7 +97,6 @@ export default function LicensingPricing() {
     {
       name: 'Enterprise Tier',
       price: 'Custom',
-      priceId: undefined,
       features: [
         'Major project licensing',
         'All rights included',
@@ -110,7 +110,7 @@ export default function LicensingPricing() {
   ]
 
   return (
-    <div className="max-w-7xl mx-auto mt-20 px-4">
+    <div id="pricing" className="max-w-7xl mx-auto mt-20 px-4">
       <div className="text-center mb-12">
         <h2 className="text-4xl font-display font-bold mb-4 text-white">
           One Stop Shop Licensing
@@ -118,6 +118,15 @@ export default function LicensingPricing() {
         <p className="text-xl text-purgatorio-mist mb-2">
           Professional Music Licensing for Film, TV & Post Production
         </p>
+        <input
+          type="text"
+          value={company}
+          onChange={(e) => setCompany(e.target.value)}
+          maxLength={140}
+          placeholder="Company or production house name (for paid plans)"
+          aria-label="Company name"
+          className="input-inferno max-w-md mx-auto mt-4"
+        />
         {error && (
           <div className="mt-4 p-3 bg-red-500/10 border border-red-500 rounded-lg text-red-500 text-sm max-w-md mx-auto">
             {error}
@@ -165,7 +174,7 @@ export default function LicensingPricing() {
             </ul>
 
             <button
-              onClick={() => handleTierClick(tier.name, tier.priceId)}
+              onClick={() => handleTierClick(tier.name)}
               disabled={loading === tier.name}
               className={`
                 w-full font-bold py-3 px-6 rounded-lg transition-all duration-200

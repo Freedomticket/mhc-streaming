@@ -81,6 +81,7 @@ if ROOT="$ROOT" PREFLIGHT_DIR="$HERE" TMPDIR="$WORK" bash "$HERE/guardtest.sh" 2
 if ROOT="$ROOT" node "$HERE/quota-unit.js" | tail -3 | grep -q "fails= 0"; then echo "  ok   upload-quota rules"; else fail "upload-quota rules"; fi
 if ROOT="$ROOT" node "$HERE/rights-unit.js" | tail -3 | grep -q "rights fails= 0"; then echo "  ok   AI-disclosure rules"; else fail "AI-disclosure rules"; fi
 if ROOT="$ROOT" node "$HERE/playlists-test.js" 2>/dev/null | tail -3 | grep -q "playlists fails= 0"; then echo "  ok   playlists and library"; else fail "playlists and library"; fi
+if ROOT="$ROOT" PREFLIGHT_DIR="$HERE" bash "$HERE/payments-guard.sh" 2>&1 | tail -3 | grep -q "payments-guard bad=0"; then echo "  ok   payments never free in production"; else fail "payments never free in production"; fi
 
 echo "== 5. Gateway forwards every mount (GET + POST bodies) and frontend calls match real routes"
 if (cd "$ROOT/services/api-gateway" && npm run build) > "$WORK/build-gateway.log" 2>&1; then

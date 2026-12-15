@@ -58,11 +58,13 @@ const req2 = (m) => require(require.resolve(m, { paths: [path.join(ROOT, 'servic
 const express = req2('express');
 const jwt = req2('jsonwebtoken');
 const { playlistRouter, libraryRouter } = require(path.join(ROOT, 'services/media-service/dist/playlists'));
+const { catalogRouter } = require(path.join(ROOT, 'services/media-service/dist/catalog'));
 
 const app = express();
 app.use(express.json());
 app.use('/playlists', playlistRouter);
 app.use('/library', libraryRouter);
+app.use('/tracks', catalogRouter);
 
 const tok = (userId, role = 'USER') => jwt.sign({ userId, email: userId + '@x.com', role }, 'preflight');
 let fails = 0; const ok = (n, c) => { if (!c) { fails++; console.log('FAIL', n); } };
@@ -173,6 +175,15 @@ const server = app.listen(0, async () => {
   ok('admin can delete', (await call('DELETE', '/playlists/' + pid, ['adm', 'ADMIN'])).s === 200);
   ok('delete removed rows', T.playlistTrack.filter((x) => x.playlistId === pid).length === 0);
   ok('deleted playlist is 404', (await call('GET', '/playlists/' + pid, 'u1')).s === 404);
+
+  // public catalog
+  r = await call('GET', '/tracks', null);
+  ok('catalog public', r.s === 200 && Array.isArray(r.j.tracks));
+  ok('catalog hides pending/removed', !r.j.tracks.some((t) => t.id === 'pending01' || t.id === 'removed01'));
+  ok('catalog shows AI label', r.j.tracks.find((t) => t.id === 'bezalel01')?.industryLabel === 'AI-Generated');
+  ok('catalog track ok', (await call('GET', '/tracks/track0001', null)).s === 200);
+  ok('catalog pending 404', (await call('GET', '/tracks/pending01', null)).s === 404);
+  ok('catalog bad id 400', (await call('GET', '/tracks/..%2Fx', null)).s === 400);
 
   console.log('playlists fails=', fails);
   server.close(); process.exit(fails ? 1 : 0);

@@ -5,11 +5,13 @@ const ROOT = process.env.ROOT;
 if (!ROOT || !path.isAbsolute(ROOT)) { console.log('FAIL: ROOT must be absolute'); process.exit(1); }
 const gw = fs.readFileSync(path.join(ROOT, 'services/api-gateway/src/index.ts'), 'utf8');
 const mounts = new Set([...gw.matchAll(/'(\/api\/[a-z]+)'/g)].map(m => m[1]));
-const authRoutes = fs.readFileSync(path.join(ROOT, 'services/auth-service/src/routes/auth.ts'), 'utf8');
-const authPaths = new Set([...authRoutes.matchAll(/router\.(?:get|post|put|patch|delete)\(\s*'([^']+)'/g)].map(m => '/api/auth' + m[1]));
-// Known gaps: calls whose backend does not exist yet. Each page shows an empty/error state. Remove from here when built.
-const KNOWN_GAPS = new Set(['/videos', '/videos/', '/api/auth/profile', '/api/auth/change-password', '/api/auth/forgot-password', '/api/auth/reset-password', '/api/payment/checkout']);
-// '/api/payment/checkout' (home pricing buttons, Basic $99 / Pro $499) has no backend: the real subscription route is POST /api/payments/subscribe with RealmTier names. The button shows an error message. Needs a pricing decision.
+const authPaths = new Set();
+for (const [file, prefix] of [['auth.ts', '/api/auth'], ['account.ts', '/api/auth'], ['verifyEmail.ts', '/api/auth/verify-email']]) {
+  const src = fs.readFileSync(path.join(ROOT, 'services/auth-service/src/routes', file), 'utf8');
+  for (const m of src.matchAll(/router\.(?:get|post|put|patch|delete)\(\s*'([^']+)'/g)) authPaths.add(prefix + m[1]);
+}
+// Known gaps: calls whose backend does not exist yet (add the path here, with a comment saying why). Empty = everything is wired.
+const KNOWN_GAPS = new Set([]);
 const files = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
   if (['node_modules', '.next'].includes(e.name)) continue;
