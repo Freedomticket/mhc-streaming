@@ -1,7 +1,7 @@
 // Stripe Connect payouts against an in-memory database and a fake Stripe.
 const path = require('path');
 const ROOT = process.env.ROOT || process.cwd();
-process.env.JWT_SECRET = 'preflight'; process.env.FRONTEND_URL = 'https://site.test'; process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'preflight'; process.env.FRONTEND_URL = 'https://site.test'; process.env.NODE_ENV = 'test'; process.env.PAYOUT_WRITE_LIMIT = '1000';
 const Module = require('module');
 const T = { track: [], user: [], purchase: [], syncLicense: [], payoutAccount: [], payout: [], auditEvent: [] };
 let seq = 0;
@@ -53,7 +53,7 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   const call = async (m, u, who, body, base = b1) => { const r = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', ...(who ? { authorization: 'Bearer ' + tok(...[].concat(who)) } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch {} return { s: r.status, j }; };
   T.user.push({ id: 'artist01', email: 'a@x.com' }, { id: 'other001', email: 'o@x.com' });
   T.track.push({ id: 'track0001', userId: 'artist01' });
-  const sale = (cents, daysAgo, extra = {}) => T.purchase.push({ id: 'pu' + String(++seq).padStart(6, '0'), buyerId: 'buyer001', creatorId: 'artist01', creatorShareCents: cents, status: 'paid', paidAt: new Date(Date.now() - daysAgo * DAY), payoutId: null, ...extra });
+  const sale = (cents, daysAgo, extra = {}) => { const row = { id: 'pu' + String(++seq).padStart(6, '0'), buyerId: 'buyer001', creatorId: 'artist01', amountCents: cents, creatorShareCents: cents, status: 'paid', paidAt: new Date(Date.now() - daysAgo * DAY), payoutId: null, flagged: false, ...extra }; T.purchase.push(row); return row; };
 
   // onboarding
   ok('onboarding needs login', (await call('POST', '/p/payouts/onboarding', null, {})).s === 401);
@@ -68,7 +68,7 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
 
   // balance and hold
   sale(1500, 20); sale(700, 20); sale(900, 3); sale(400, 30, { status: 'refunded' }); sale(5000, 20, { creatorId: 'other001' });
-  T.syncLicense.push({ id: 'sy000001', trackId: 'track0001', creatorShareCents: 3000, status: 'paid', paidAt: new Date(Date.now() - 20 * DAY), payoutId: null });
+  T.syncLicense.push({ id: 'sy000001', trackId: 'track0001', amountCents: 3000, creatorShareCents: 3000, status: 'paid', paidAt: new Date(Date.now() - 20 * DAY), payoutId: null, flagged: false });
   r = await call('GET', '/p/payouts/status', 'artist01');
   ok('available counts old paid sales + sync license', r.j.data.availableCents === 5200);
   ok('recent sale is held', r.j.data.heldCents === 900);
@@ -76,53 +76,130 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   ok('status says not enabled', r.j.data.account.payoutsEnabled === false);
   ok('status needs login', (await call('GET', '/p/payouts/status', null)).s === 401);
 
-  // running payouts
+  const ADM = ['adm1', 'ADMIN'], ADM2 = ['adm2', 'ADMIN'];
+  const run = (who = ADM, body = {}) => call('POST', '/p/payouts/run', who, body);
+  const approve = (id, who = ADM, body = {}) => call('POST', '/p/payouts/' + id + '/approve', who, body);
+  const resetItems = () => { T.purchase.forEach((x) => { x.payoutId = null; }); T.syncLicense.forEach((x) => { x.payoutId = null; }); };
+
+  // auth on every admin route
   ok('run needs login', (await call('POST', '/p/payouts/run', null, {})).s === 401);
   ok('run refused for normal user', (await call('POST', '/p/payouts/run', 'artist01', {})).s === 403);
-  ok('run refused for creator even for self', (await call('POST', '/p/payouts/run', 'artist01', { userId: 'artist01' })).s === 403);
-  ok('bad userId refused', (await call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], { userId: '../x' })).s === 400);
-  r = await call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], {});
-  ok('no payout until onboarding done', r.s === 200 && r.j.data.results.artist01.status === 'skipped' && calls.transfers.length === 0);
-  payoutsEnabled = true; failTransfer = true;
-  r = await call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], {});
-  ok('failed transfer reported', r.j.data.results.artist01.status === 'failed');
-  ok('failed transfer releases the items', T.purchase.every((p) => p.payoutId === null) && T.syncLicense[0].payoutId === null);
+  ok('creator cannot run for self', (await call('POST', '/p/payouts/run', 'artist01', { userId: 'artist01' })).s === 403);
+  ok('approve refused for normal user', (await call('POST', '/p/payouts/idxxxxxxxx/approve', 'artist01', {})).s === 403);
+  ok('cancel refused for normal user', (await call('POST', '/p/payouts/idxxxxxxxx/cancel', 'artist01', {})).s === 403);
+  ok('pending list admin only', (await call('GET', '/p/payouts/pending', 'artist01')).s === 403);
+  ok('flagged list admin only', (await call('GET', '/p/payouts/flagged', 'artist01')).s === 403);
+  ok('clear flag admin only', (await call('POST', '/p/payouts/flagged/clear', 'artist01', { kind: 'purchase', id: 'abcdefgh1' })).s === 403);
+  ok('bad userId refused', (await run(ADM, { userId: '../x' })).s === 400);
+  ok('bad payout id refused', (await approve('bad!id')).s === 400);
+
+  // before onboarding is complete
+  r = await run();
+  ok('no proposal until onboarding done', r.s === 200 && r.j.data.results.artist01.status === 'skipped' && T.payout.length === 0);
+  payoutsEnabled = true;
+
+  // a run only PROPOSES
+  r = await run();
+  const prop = r.j.data.results.artist01;
+  ok('run proposes', prop.status === 'proposed' && prop.amountCents === 5200);
+  ok('run moves no money', calls.transfers.length === 0);
+  ok('proposal waits for approval', T.payout[0].status === 'awaiting_approval' && T.payout[0].proposedBy === 'adm1');
+  ok('items are reserved', T.purchase.filter((p) => p.payoutId === prop.payoutId).length === 2 && T.syncLicense[0].payoutId === prop.payoutId);
+  ok('proposal raised an alert', alerts.some((a) => /waiting for your approval/.test(a)));
+  r = await run();
+  ok('running again does not duplicate', T.payout.length === 1 && r.j.data.results.artist01.status === 'skipped');
+  ok('pending list shows it', (await call('GET', '/p/payouts/pending', ADM)).j.data.payouts.length === 1);
+  r = await call('GET', '/p/payouts/status', 'artist01');
+  ok('artist sees awaiting approval', r.j.data.awaitingApprovalCents === 5200 && r.j.data.availableCents === 0);
+
+  // approval: failure first
+  failTransfer = true;
+  r = await approve(prop.payoutId);
+  ok('failed transfer reported', r.s === 502);
+  ok('failed transfer releases items', T.purchase.every((p) => p.payoutId === null) && T.syncLicense[0].payoutId === null);
+  ok('failed payout recorded', T.payout[0].status === 'failed');
   ok('failed payout raised an alert', alerts.some((a) => /payout to an artist FAILED/.test(a)));
-  ok('failed payout recorded', T.payout.length === 1 && T.payout[0].status === 'failed');
   failTransfer = false;
-  // two runs at the same moment must pay once
-  const [a, b] = await Promise.all([call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], {}), call('POST', '/p/payouts/run', ['adm2', 'ADMIN'], {})]);
-  ok('exactly one transfer for concurrent runs', calls.transfers.length === 1);
+  ok('failed payout cannot be approved again', (await approve(prop.payoutId)).s === 409);
+
+  // propose again, then approve twice at the same instant
+  r = await run(); const p2 = r.j.data.results.artist01.payoutId;
+  const [x, y] = await Promise.all([po.approvePayout(fakeStripe, p2, 'adm1', undefined), po.approvePayout(fakeStripe, p2, 'adm2', undefined)]);
+  ok('double approval pays once', calls.transfers.length === 1);
+  ok('exactly one approval wins', [x, y].filter((q) => q.status === 'paid').length === 1);
   const t = calls.transfers[0];
-  ok('transfer amount is eligible total', t.a.amount === 5200 && t.a.currency === 'usd');
-  ok('transfer goes to the creator account', t.a.destination === 'acct_1');
-  ok('transfer is idempotent', /^payout_/.test(t.o.idempotencyKey));
-  const paidRows = T.payout.filter((p) => p.status === 'paid');
-  ok('one paid payout row', paidRows.length === 1 && paidRows[0].amountCents === 5200 && paidRows[0].stripeTransferId === 'tr_1');
-  ok('held sale not paid', T.purchase.find((p) => p.creatorShareCents === 900).payoutId === null);
-  ok('other creator untouched', T.purchase.find((p) => p.creatorId === 'other001').payoutId === null);
-  ok('refunded sale untouched', T.purchase.find((p) => p.status === 'refunded').payoutId === null);
-  r = await call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], {});
-  ok('run again pays nothing', calls.transfers.length === 1 && r.j.data.results.artist01.status === 'skipped');
+  ok('transfer amount and destination', t.a.amount === 5200 && t.a.currency === 'usd' && t.a.destination === 'acct_1');
+  ok('transfer is idempotent', t.o.idempotencyKey === 'payout_' + p2);
+  ok('approval is recorded', T.payout.find((q) => q.id === p2).approvedBy && T.payout.find((q) => q.id === p2).status === 'paid');
+  ok('held, refunded, other-creator sales untouched', T.purchase.find((q) => q.creatorShareCents === 900).payoutId === null && T.purchase.find((q) => q.status === 'refunded').payoutId === null && T.purchase.find((q) => q.creatorId === 'other001').payoutId === null);
+  r = await run();
+  ok('nothing left to propose', r.j.data.results.artist01.status === 'skipped' && calls.transfers.length === 1);
+
   // below minimum
   sale(300, 20);
-  r = await call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], {});
-  ok('below minimum waits', r.j.data.results.artist01.reason === 'below minimum' && calls.transfers.length === 1);
+  ok('below minimum waits', (await run()).j.data.results.artist01.reason === 'below minimum');
+
+  // cancel
+  sale(1500, 20);
+  r = await run(); const p3 = r.j.data.results.artist01.payoutId;
+  ok('cancel works', (await call('POST', '/p/payouts/' + p3 + '/cancel', ADM, {})).s === 200 && T.payout.find((q) => q.id === p3).status === 'cancelled');
+  ok('cancel releases items', T.purchase.every((q) => q.payoutId === null || T.payout.find((z) => z.id === q.payoutId).status === 'paid'));
+  ok('cancelled cannot be approved', (await approve(p3)).s === 409);
+
+  // refund between proposal and approval cancels the payout
+  r = await run(); const p4 = r.j.data.results.artist01.payoutId;
+  T.purchase.find((q) => q.payoutId === p4).status = 'refunded';
+  r = await approve(p4);
+  ok('refund after proposal blocks approval', r.s === 409 && T.payout.find((q) => q.id === p4).status === 'cancelled' && calls.transfers.length === 1);
+
+  // large sales are flagged and kept out of payouts until cleared
+  const small = sale(5000, 20), big = sale(25000, 20);
+  ok('flag line: exactly $200 is not flagged', (await po.flagIfLarge('purchase', small.id, 20000)) === false && small.flagged === false);
+  ok('flag line: over $200 is flagged', (await po.flagIfLarge('purchase', big.id, 20001)) === true && big.flagged === true);
+  ok('large sale raised an alert', alerts.some((a) => /came in \(over \$200\)/.test(a)));
+  r = await call('GET', '/p/payouts/status', 'artist01');
+  ok('flagged amount shown, not payable', r.j.data.flaggedCents === 25000);
+  ok('flagged list shows it', (await call('GET', '/p/payouts/flagged', ADM)).j.data.items.some((i) => i.id === big.id));
+  r = await run(); const p5 = r.j.data.results.artist01;
+  ok('flagged sale left out of the proposal', big.payoutId === null && p5.amountCents < 25000);
+  await call('POST', '/p/payouts/' + p5.payoutId + '/cancel', ADM, {});
+  ok('clear flag rejects bad input', (await call('POST', '/p/payouts/flagged/clear', ADM, { kind: 'nope', id: big.id })).s === 400);
+  ok('clear flag works', (await call('POST', '/p/payouts/flagged/clear', ADM, { kind: 'purchase', id: big.id })).s === 200 && big.flagged === false);
+
+  // $200 or more needs the exact amount typed
+  r = await run(); const p6 = r.j.data.results.artist01;
+  ok('large payout proposed', p6.status === 'proposed' && p6.amountCents >= 20000);
+  const beforeT = calls.transfers.length;
+  ok('large payout needs the amount', (await approve(p6.payoutId)).s === 409 && calls.transfers.length === beforeT);
+  ok('wrong amount refused', (await approve(p6.payoutId, ADM, { confirmAmountCents: p6.amountCents - 1 })).s === 409 && calls.transfers.length === beforeT);
+  ok('amount as text refused', (await approve(p6.payoutId, ADM, { confirmAmountCents: String(p6.amountCents) })).s === 409);
+  ok('exact amount approves', (await approve(p6.payoutId, ADM, { confirmAmountCents: p6.amountCents })).s === 200 && calls.transfers.length === beforeT + 1);
+
+  // 24-hour cap
+  const huge = sale(95000, 25);
+  r = await run(); const p7 = r.j.data.results.artist01;
+  r = await approve(p7.payoutId, ADM, { confirmAmountCents: p7.amountCents });
+  ok('24-hour cap stops the payout', r.s === 409 && /24-hour/.test(r.j.error.message) && alerts.some((a) => /24-hour limit/.test(a)));
+  ok('capped payout stays waiting', T.payout.find((q) => q.id === p7.payoutId).status === 'awaiting_approval');
+  await call('POST', '/p/payouts/' + p7.payoutId + '/cancel', ADM, {});
+
+  huge.status = 'refunded'; // drop it so the next proposal is small
+  // second admin option
+  process.env.PAYOUT_REQUIRE_SECOND_ADMIN = 'true';
+  sale(2000, 25);
+  r = await run(ADM); const p8 = r.j.data.results.artist01;
+  ok('proposer cannot approve own payout', (await approve(p8.payoutId, ADM)).s === 403);
+  ok('another admin can', (await approve(p8.payoutId, ADM2)).s === 200);
+  delete process.env.PAYOUT_REQUIRE_SECOND_ADMIN;
+
+  // history and privacy
   r = await call('GET', '/p/payouts/history', 'artist01');
-  ok('history lists payouts', r.j.data.payouts.length === 2);
+  ok('history lists payouts', r.j.data.payouts.length >= 3);
   ok('history is private', (await call('GET', '/p/payouts/history', 'other001')).j.data.payouts.length === 0);
-  // true same-instant race: both calls read the balance before either claims
-  sale(2500, 25);
-  const before = calls.transfers.length;
-  const race = await Promise.all([po.executePayout(fakeStripe, 'artist01', 'adm1'), po.executePayout(fakeStripe, 'artist01', 'adm2')]);
-  ok('same-instant race pays once', calls.transfers.length === before + 1);
-  ok('same-instant race: loser did not pay', race.filter((x) => x.status === 'paid').length === 1);
-  ok('same-instant race: no item claimed twice', new Set(T.purchase.filter((p) => p.payoutId).map((p) => p.id)).size === T.purchase.filter((p) => p.payoutId).length);
-  ok('same-instant race: loser claim released', T.payout.every((p) => p.status !== 'pending') && T.purchase.filter((p) => p.payoutId).every((p) => T.payout.find((q) => q.id === p.payoutId && q.status === 'paid')));
   // refund after payout shows up for review
-  T.purchase.find((p) => p.creatorShareCents === 1500).status = 'refunded';
-  r = await call('GET', '/p/payouts/clawbacks', ['adm1', 'ADMIN']);
-  ok('clawback list shows refunded paid-out sale', r.j.data.items.some((i) => i.creatorShareCents === 1500));
+  const paidOne = T.purchase.find((q) => q.payoutId && T.payout.find((z) => z.id === q.payoutId).status === 'paid');
+  paidOne.status = 'refunded';
+  ok('clawback list shows refunded paid-out sale', (await call('GET', '/p/payouts/clawbacks', ADM)).j.data.items.some((i) => i.id === paidOne.id));
   ok('clawback list is admin only', (await call('GET', '/p/payouts/clawbacks', 'artist01')).s === 403);
   // webhook sync
   await po.handleAccountUpdated({ id: 'acct_1', details_submitted: true, charges_enabled: true, payouts_enabled: false, country: 'US' });
@@ -130,7 +207,7 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   await po.handleAccountUpdated({ id: 'acct_unknown', payouts_enabled: true });
   ok('unknown account ignored', T.payoutAccount.length === 1);
   const acts = T.auditEvent.map((e) => e.action);
-  ok('audit trail written', ['payout.account_created', 'payout.claimed', 'payout.paid', 'payout.failed', 'payout.run'].every((a) => acts.includes(a)));
+  ok('audit trail written', ['payout.account_created', 'payout.proposed', 'payout.approved', 'payout.paid', 'payout.failed', 'payout.cancelled', 'payout.cancelled_changed', 'sale.flagged', 'sale.flag_cleared', 'payout.run'].every((a) => acts.includes(a)));
   console.log('payouts fails=', fails);
   process.exit(fails ? 1 : 0);
 })();

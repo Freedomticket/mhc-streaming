@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import Stripe from 'stripe';
 import { prisma } from '@mhc/database';
+import { flagIfLarge } from './payouts';
 import {
   AuthRequest,
   authenticateToken,
@@ -134,6 +135,7 @@ export async function handlePurchasePaid(session: Stripe.Checkout.Session): Prom
     where: { id: purchaseId, status: 'pending' },
     data: { status: 'paid', paidAt: new Date(), stripeSessionId: session.id, stripePaymentIntent: pi },
   });
+  if (r.count > 0) await flagIfLarge('purchase', purchaseId, p.amountCents);
   return r.count > 0 ? 'paid' : 'ignored';
 }
 

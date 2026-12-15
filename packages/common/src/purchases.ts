@@ -43,4 +43,10 @@ export function cleanText(value: unknown, max: number, required: boolean): { ok:
 export const PAYOUT = {
   HOLD_DAYS: 14,
   MIN_CENTS: 1000,
+  /** A single sale above this is flagged: alert, and not payable until an admin clears it. */
+  FLAG_CENTS: 20000,
+  /** A payout of at least this much needs its exact amount typed in again to approve. */
+  CONFIRM_CENTS: 20000,
+  /** Most money that may leave in any rolling 24 hours, whatever the approvals. */
+  DAILY_CAP_CENTS: 100000,
 } as const;

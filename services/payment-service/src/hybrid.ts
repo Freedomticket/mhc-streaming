@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import Stripe from 'stripe';
 import PDFDocument from 'pdfkit';
 import { prisma } from '@mhc/database';
+import { flagIfLarge } from './payouts';
 import {
   AuthRequest,
   authenticateToken,
@@ -402,10 +403,14 @@ const TIER_LABEL: Record<string, string> = { basic: 'Basic', pro: 'Pro' };
 export async function handleSyncLicensePaid(session: Stripe.Checkout.Session) {
   const licenseId = session.metadata?.licenseId;
   if (!licenseId) return;
-  await prisma.syncLicense.updateMany({
+  const r = await prisma.syncLicense.updateMany({
     where: { id: licenseId, status: 'pending' },
     data: { status: 'paid', paidAt: new Date(), stripeSessionId: session.id },
   });
+  if (r.count > 0) {
+    const lic = await prisma.syncLicense.findUnique({ where: { id: licenseId }, select: { amountCents: true } });
+    if (lic) await flagIfLarge('sync', licenseId, lic.amountCents);
+  }
 }
 
 /** Activate / refresh a production house account from its Stripe subscription. */

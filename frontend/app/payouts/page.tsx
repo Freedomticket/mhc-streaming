@@ -10,6 +10,8 @@ interface Status {
   account: { detailsSubmitted: boolean; payoutsEnabled: boolean } | null
   availableCents: number
   heldCents: number
+  flaggedCents: number
+  awaitingApprovalCents: number
   paidOutCents: number
   holdDays: number
   minCents: number
@@ -61,7 +63,7 @@ function PayoutsInner() {
           <>
             <div style={{ ...box, marginTop: '24px' }}>
               {st.account?.payoutsEnabled ? (
-                <p style={{ margin: 0 }}>Payouts are set up. Money is sent to your account automatically once you have at least {dollars(st.minCents)} that is {st.holdDays} days old.</p>
+                <p style={{ margin: 0 }}>Payouts are set up. Once you have at least {dollars(st.minCents)} that is {st.holdDays} days old, we prepare a payout and a person on our team approves it before it is sent. Nothing is sent automatically.</p>
               ) : (
                 <>
                   <p style={{ marginTop: 0 }}>
@@ -78,9 +80,11 @@ function PayoutsInner() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
               <div style={box}><div style={{ fontSize: '11px', color: '#666', letterSpacing: '2px' }}>READY TO PAY</div><div style={{ fontSize: '22px' }}>{dollars(st.availableCents)}</div></div>
               <div style={box}><div style={{ fontSize: '11px', color: '#666', letterSpacing: '2px' }}>HELD ({st.holdDays} DAYS)</div><div style={{ fontSize: '22px' }}>{dollars(st.heldCents)}</div></div>
+              <div style={box}><div style={{ fontSize: '11px', color: '#666', letterSpacing: '2px' }}>AWAITING APPROVAL</div><div style={{ fontSize: '22px' }}>{dollars(st.awaitingApprovalCents)}</div></div>
+              <div style={box}><div style={{ fontSize: '11px', color: '#666', letterSpacing: '2px' }}>UNDER REVIEW</div><div style={{ fontSize: '22px' }}>{dollars(st.flaggedCents)}</div></div>
               <div style={box}><div style={{ fontSize: '11px', color: '#666', letterSpacing: '2px' }}>PAID TO YOU</div><div style={{ fontSize: '22px' }}>{dollars(st.paidOutCents)}</div></div>
             </div>
-            <p style={{ color: '#555', fontSize: '12px' }}>New sales are held {st.holdDays} days so refunds can settle first. If a sale is refunded after it was paid out, the platform may reclaim it.</p>
+            <p style={{ color: '#555', fontSize: '12px' }}>New sales are held {st.holdDays} days so refunds can settle first. Any single sale over $200 is reviewed by hand before it can be paid out. If a sale is refunded after it was paid out, the platform may reclaim it.</p>
 
             <div style={{ fontFamily: "'Cinzel Variable', serif", fontSize: '9px', letterSpacing: '4px', textTransform: 'uppercase', color: '#c9a84c', margin: '32px 0 14px' }}>History</div>
             {rows.length === 0 ? <p style={{ color: '#555', fontSize: '13px' }}>No payouts yet.</p> : rows.map((r) => (

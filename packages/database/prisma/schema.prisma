@@ -1168,6 +1168,7 @@ model SyncLicense {
   updatedAt DateTime @updatedAt
 
   payoutId String? // set when the creator's share has been claimed by a payout
+  flagged  Boolean @default(false) // large sale: excluded from payouts until an admin clears it
 
   @@index([trackId])
   @@index([buyerId])
@@ -1306,6 +1307,7 @@ model Purchase {
   stripePaymentIntent String?
   paidAt              DateTime?
   payoutId            String? // set when the creator's share has been claimed by a payout
+  flagged             Boolean   @default(false) // large sale: excluded from payouts until an admin clears it
   createdAt           DateTime  @default(now())
 
   @@index([buyerId, status])
@@ -1335,8 +1337,11 @@ model Payout {
   userId           String
   amountCents      Int
   currency         String    @default("usd")
-  status           String    @default("pending") // pending | paid | failed
+  status           String    @default("pending") // awaiting_approval | pending | paid | failed | cancelled
   stripeTransferId String?   @unique
+  proposedBy       String?
+  approvedBy       String?
+  approvedAt       DateTime?
   failureReason    String?
   itemCount        Int
   createdAt        DateTime  @default(now())
