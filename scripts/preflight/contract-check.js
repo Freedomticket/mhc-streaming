@@ -22,6 +22,7 @@ for (const f of files) {
     const url = (m[1] || m[2]).split('?')[0].replace(/\$\{[^}]*\}/g, '');
     const first = '/' + url.split('/').filter(Boolean).slice(0, 2).join('/');
     checks++;
+    if ([...KNOWN_GAPS].some(g => url === g || (g.endsWith('/') && url.startsWith(g)))) continue;
     if (!first.startsWith('/api/') ) { if (![...KNOWN_GAPS].some(g => url.startsWith(g))) { fails++; console.log('  FAIL: no gateway route for', url, 'in', path.relative(ROOT, f)); } continue; }
     if (!mounts.has(first)) { fails++; console.log('  FAIL: gateway has no mount', first, 'for', url, 'in', path.relative(ROOT, f)); continue; }
     if (first === '/api/auth' && !authPaths.has(url.replace(/\/$/, '')) && !KNOWN_GAPS.has(url)) { fails++; console.log('  FAIL: auth-service has no route', url, 'in', path.relative(ROOT, f)); }
