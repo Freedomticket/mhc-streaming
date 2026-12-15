@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import Stripe from 'stripe';
+import { createPurchaseRouter, handlePurchasePaid, handlePurchaseRefunded } from './purchases';
 import { prisma } from '@mhc/database';
 import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG, authenticateToken, AuthRequest } from '@mhc/common';
 import {
@@ -47,6 +48,7 @@ app.get('/health', (req, res) => {
 
 // Production house subscriptions, sync licenses, certificates
 app.use('/api/payments', createHybridRouter(stripe));
+app.use('/api/payments', createPurchaseRouter(stripe));
 
 // Get subscription tiers
 app.get('/api/payments/tiers', (req, res) => {
@@ -249,6 +251,9 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
         const kind = session.metadata?.kind;
         if (kind === 'sync_license') {
           await handleSyncLicensePaid(session);
+        } else if (kind === 'purchase') {
+          const outcome = await handlePurchasePaid(session);
+          console.log('Purchase checkout', session.id, outcome);
         } else if (kind === 'production_house') {
           // Account activation + revenue split are driven by subscription / invoice events
           console.log('Production house checkout completed:', session.id);
@@ -268,6 +273,10 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
         }
         break;
       }
+
+      case 'charge.refunded':
+        await handlePurchaseRefunded(event.data.object as Stripe.Charge);
+        break;
 
       case 'invoice.paid':
         await handleProductionHouseInvoicePaid(stripe, event.data.object as Stripe.Invoice);

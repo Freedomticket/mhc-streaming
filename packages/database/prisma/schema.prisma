@@ -1087,6 +1087,8 @@ model Track {
   aiToolLicense String?
   // Artist's AI checklist (lead vocals, instrumental, lyrics, artwork, mastering tool, human contribution)
   aiDisclosure  Json?
+  // Direct sale price in cents (null = not for sale; streaming stays free)
+  priceCents    Int?
 
   // Timestamped warranty record (forensic log)
   nonProWarrantyAt      DateTime?
@@ -1255,4 +1257,57 @@ model MerchItem {
   @@index([userId])
   @@index([active])
   @@index([kind])
+}
+
+// ── Albums and direct purchases ──────────────────────────────────────────────
+// Streaming is free; a paid Purchase unlocks the file download for a track or a whole album.
+
+model Album {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  coverUrl    String?
+  status      String   @default("draft") // draft | active | removed
+  priceCents  Int? // null = not for sale as a bundle
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tracks AlbumTrack[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+}
+
+model AlbumTrack {
+  albumId  String
+  trackId  String
+  position Int
+  album    Album  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@id([albumId, trackId])
+  @@index([trackId])
+}
+
+model Purchase {
+  id                  String    @id @default(cuid())
+  buyerId             String
+  creatorId           String
+  trackId             String?
+  albumId             String?
+  amountCents         Int
+  creatorShareCents   Int
+  platformShareCents  Int
+  currency            String    @default("usd")
+  status              String    @default("pending") // pending | paid | refunded
+  stripeSessionId     String?   @unique
+  stripePaymentIntent String?
+  paidAt              DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([buyerId, status])
+  @@index([creatorId, status])
+  @@index([trackId])
+  @@index([albumId])
+  @@index([stripePaymentIntent])
 }

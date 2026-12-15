@@ -5,8 +5,10 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
 import { TrackRow, TrackItem } from '../../components/TrackRow'
+import { BuyButton } from '../../components/BuyButton'
+import { downloadTrack } from '@/src/lib/download'
 
-interface TrackDetail extends TrackItem { syncLicensing: boolean }
+interface TrackDetail extends TrackItem { syncLicensing: boolean; priceCents: number | null }
 interface Scope { label: string; price: number }
 
 export default function TrackPage() {
@@ -19,10 +21,20 @@ export default function TrackPage() {
   const [project, setProject] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [owned, setOwned] = useState(false)
+  const [dlMsg, setDlMsg] = useState('')
 
   useEffect(() => {
     api.get(`/api/media/tracks/${id}`).then(({ data }) => setTrack(data.track)).catch(() => setError('Track not found or unavailable.'))
   }, [id])
+
+  const checkOwned = () => { api.get(`/api/media/tracks/${id}/access`).then(({ data }) => setOwned(!!data.owned)).catch(() => {}) }
+  useEffect(() => { if (api.isAuthenticated()) checkOwned() }, [id])
+
+  const download = async () => {
+    setDlMsg('')
+    try { await downloadTrack(id, track?.title || 'track') } catch { setDlMsg('Download failed. Please try again.') }
+  }
 
   useEffect(() => {
     if (!track?.syncLicensing || !api.isAuthenticated()) return
@@ -54,6 +66,23 @@ export default function TrackPage() {
         <Link href="/browse" className="text-sm text-gray-400 hover:text-white">← Browse</Link>
         <h1 className="text-3xl font-display font-bold text-white my-6">{track.title}</h1>
         <TrackRow track={track} />
+
+        {(owned || track.priceCents != null) && (
+          <section className="card-inferno mt-8">
+            {owned ? (
+              <div>
+                <p className="text-gray-300 text-sm mb-3">You own this track.</p>
+                <button type="button" onClick={download} className="btn-inferno">Download</button>
+                {dlMsg && <p className="text-red-400 text-sm mt-2">{dlMsg}</p>}
+              </div>
+            ) : (
+              <div>
+                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the track to download it and support the artist (the artist keeps 80%).</p>
+                <BuyButton trackId={id} priceCents={track.priceCents as number} label="Buy to download" onBought={checkOwned} />
+              </div>
+            )}
+          </section>
+        )}
 
         {track.syncLicensing && (
           <section className="card-inferno mt-10">

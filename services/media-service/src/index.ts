@@ -10,6 +10,8 @@ import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
 import { checkUploadQuota, getPersonContext } from './quota';
 import { catalogRouter } from './catalog';
+import { albumRouter } from './albums';
+import { ownsTrack } from './entitlements';
 import { playlistRouter, libraryRouter } from './playlists';
 import {
   authenticateToken,
@@ -39,6 +41,7 @@ app.use(express.json({ limit: '256kb' }));
 app.use('/playlists', playlistRouter);
 app.use('/library', libraryRouter);
 app.use('/tracks', catalogRouter);
+app.use('/albums', albumRouter);
 
 // Local upload directory (swap for S3/Backblaze in production)
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/tmp/mhc-uploads';
@@ -470,6 +473,32 @@ async function resolveServableFile(
   }
   return file;
 }
+
+// ── Download (owner, or buyer with a paid purchase) ───────────────────────────
+const downloadLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many downloads. Please slow down.' } });
+app.get('/download/:trackId', downloadLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const trackId = req.params.trackId;
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(trackId)) return res.status(400).json({ error: 'Invalid track id' });
+    const track = await prisma.track.findUnique({ where: { id: trackId }, select: { id: true, userId: true, title: true, status: true, fileId: true } });
+    const me = req.user!;
+    const isOwner = !!track && track.userId === me.userId;
+    if (!track || !track.fileId || (track.status !== 'active' && !isOwner && me.role !== 'ADMIN')) {
+      return res.status(404).json({ error: 'Track not found' });
+    }
+    if (me.role !== 'ADMIN' && !(await ownsTrack(me.userId, track))) {
+      return res.status(403).json({ error: 'Buy this track to download it.', code: 'NOT_PURCHASED' });
+    }
+    if (!FILE_ID_RE.test(track.fileId)) return res.status(404).json({ error: 'File not found' });
+    const file = fs.readdirSync(UPLOAD_DIR).find(f => path.basename(f, path.extname(f)) === track.fileId);
+    if (!file) return res.status(404).json({ error: 'File not found' });
+    const safe = track.title.replace(/[^A-Za-z0-9 ._-]/g, '').trim().slice(0, 80) || 'track';
+    return res.download(path.join(UPLOAD_DIR, file), safe + path.extname(file));
+  } catch (error) {
+    console.error('[media] download error', error);
+    return res.status(500).json({ error: 'Download failed' });
+  }
+});
 
 // ── Get file info ─────────────────────────────────────────────────────────────
 app.get('/info/:id', optionalAuth, async (req: AuthRequest, res: Response) => {

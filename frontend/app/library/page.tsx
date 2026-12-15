@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
 import { TrackRow, TrackItem } from '@/app/components/TrackRow'
+import { downloadTrack } from '@/src/lib/download'
+
+interface Bought { id: string; trackId: string | null; albumId: string | null; title: string }
 
 interface PlaylistSummary { id: string; name: string; description: string | null; isPublic: boolean; trackCount: number }
 
@@ -11,6 +14,7 @@ export default function LibraryPage() {
   const [mine, setMine] = useState<PlaylistSummary[]>([])
   const [saved, setSaved] = useState<PlaylistSummary[]>([])
   const [liked, setLiked] = useState<TrackItem[]>([])
+  const [bought, setBought] = useState<Bought[]>([])
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(true)
   const [needsLogin, setNeedsLogin] = useState(false)
@@ -23,6 +27,7 @@ export default function LibraryPage() {
       setSaved(data.saved)
       setLiked(data.likedTracks)
       setError('')
+      api.get('/api/payments/purchases/mine').then(({ data }) => setBought(data.data?.purchases || [])).catch(() => {})
     } catch (err: any) {
       if (err.response?.status === 401) setNeedsLogin(true)
       else setError(err.response?.data?.error || 'Could not load your library.')
@@ -67,6 +72,23 @@ export default function LibraryPage() {
 
         {!loading && !needsLogin && (
           <>
+            <div style={heading}>Purchased</div>
+            {bought.length === 0 ? <p style={{ color: '#555', fontSize: '13px' }}>Tracks and albums you buy appear here, ready to download.</p> : (
+              <div style={{ display: 'grid', gap: '2px' }}>
+                {bought.map(b => (
+                  <div key={b.id} style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '14px' }}>{b.title}{b.albumId ? ' (album)' : ''}</span>
+                    {b.trackId ? (
+                      <button type="button" onClick={() => downloadTrack(b.trackId as string, b.title).catch(() => setError('Download failed. Please try again.'))} style={{ background: 'transparent', border: '1px solid #c9a84c44', color: '#c9a84c', padding: '6px 12px', fontSize: '10px', letterSpacing: '2px', cursor: 'pointer' }}>DOWNLOAD</button>
+                    ) : (
+                      <Link href={`/albums/${b.albumId}`} style={{ color: '#c9a84c', fontSize: '10px', letterSpacing: '2px' }}>OPEN</Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <p style={{ marginTop: '24px', fontSize: '12px' }}><Link href="/releases" style={{ color: '#c9a84c' }}>Artist? Manage your releases and prices</Link></p>
+
             <div style={heading}>New playlist</div>
             <form onSubmit={create} style={{ display: 'flex', gap: '8px' }}>
               <input value={name} onChange={e => setName(e.target.value)} maxLength={100} placeholder="Playlist name"
