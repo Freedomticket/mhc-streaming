@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --font-inter: 'Inter', system-ui, sans-serif;
+    --font-inter: 'Inter Variable', 'Inter', system-ui, sans-serif;
     --font-cinzel: 'Cinzel', Georgia, serif;
   }
   

@@ -168,8 +168,7 @@ export default function ArtistsPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&display=swap');
-        .art-cinzel { font-family: 'Cinzel', serif; }
+        .art-cinzel { font-family: 'Cinzel Variable', serif; }
         .art-search {
           width: 100%; padding: 12px 20px;
           background: #080808; border: 1px solid #1a1a1a;
@@ -179,7 +178,7 @@ export default function ArtistsPage() {
         .art-search:focus { border-color: #c9a84c44; }
         .art-search::placeholder { color: #2a2a2a; }
         .realm-btn {
-          font-family: 'Cinzel', serif;
+          font-family: 'Cinzel Variable', serif;
           font-size: 9px; letter-spacing: 3px;
           text-transform: uppercase; padding: 8px 20px;
           background: transparent; border: 1px solid #1a1a1a;
@@ -204,13 +203,13 @@ export default function ArtistsPage() {
         .artist-card-purgatorio:hover { background: #0c0c10; border-bottom-color: #888; border-color: #161620; }
         .artist-card-paradiso { border-bottom-color: #c9a84c44; }
         .artist-card-paradiso:hover { background: #0c0a00; border-bottom-color: #c9a84c; border-color: #1a1500; }
-        .art-name { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: #e8e0d0; letter-spacing: 1px; margin-bottom: 3px; }
+        .art-name { font-family: 'Cinzel Variable', serif; font-size: 15px; font-weight: 700; color: #e8e0d0; letter-spacing: 1px; margin-bottom: 3px; }
         .art-role { font-size: 11px; color: #555; margin-bottom: 10px; letter-spacing: .5px; }
-        .art-badge { font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 2px 8px; border: 1px solid currentColor; display: inline-block; margin-bottom: 14px; }
+        .art-badge { font-family: 'Cinzel Variable', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 2px 8px; border: 1px solid currentColor; display: inline-block; margin-bottom: 14px; }
         .art-bio { font-size: 12px; color: #3a3a3a; line-height: 1.7; margin-bottom: 18px; }
         .art-stat-val { font-size: 15px; font-weight: 700; color: #e8e0d0; display: block; }
-        .art-stat-lbl { font-size: 9px; color: #333; letter-spacing: 1px; text-transform: uppercase; font-family: 'Cinzel', serif; }
-        .art-btn-follow { padding: 9px; border: none; font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; font-weight: 700; transition: all .2s; width: 100%; }
+        .art-stat-lbl { font-size: 9px; color: #333; letter-spacing: 1px; text-transform: uppercase; font-family: 'Cinzel Variable', serif; }
+        .art-btn-follow { padding: 9px; border: none; font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; font-weight: 700; transition: all .2s; width: 100%; }
         .art-btn-inferno { background: #c0392b; color: #fff; }
         .art-btn-inferno:hover { background: #e74c3c; }
         .art-btn-purgatorio { background: #333; color: #ccc; }

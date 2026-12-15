@@ -34,24 +34,23 @@ export default function ISMPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0', position: 'relative' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;1,400&display=swap');
-        .ism-cinzel { font-family: 'Cinzel', serif; }
+        .ism-cinzel { font-family: 'Cinzel Variable', serif; }
         .ism-garamond { font-family: 'EB Garamond', Georgia, serif; }
         @keyframes ism-breathe { 0%,100%{opacity:.06} 50%{opacity:.14} }
         @keyframes ism-flicker { 0%,100%{opacity:1} 45%{opacity:.9} 55%{opacity:.95} }
         .ism-flicker { animation: ism-flicker 6s ease-in-out infinite; }
-        .ism-tab { font-family:'Cinzel',serif; font-size:9px; letter-spacing:3px; text-transform:uppercase; padding:12px 24px; background:transparent; border:none; border-bottom:1px solid #111; color:#333; cursor:pointer; transition:all .2s; }
+        .ism-tab { font-family:'Cinzel Variable',serif; font-size:9px; letter-spacing:3px; text-transform:uppercase; padding:12px 24px; background:transparent; border:none; border-bottom:1px solid #111; color:#333; cursor:pointer; transition:all .2s; }
         .ism-tab.active { color:#fff; border-bottom-color:#fff; }
         .ism-track { display:flex; align-items:center; justify-content:space-between; padding:16px 0; border-bottom:1px solid #080808; gap:16px; transition:padding .2s; cursor:pointer; }
         .ism-track:hover { padding-left:8px; }
         .ism-play { width:32px; height:32px; border-radius:50%; border:1px solid #1e1e1e; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:border-color .2s; }
         .ism-track:hover .ism-play { border-color:#555; }
-        .ism-btn { font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; padding:11px 22px; background:transparent; border:1px solid #1e1e1e; color:#444; cursor:pointer; transition:all .2s; text-decoration:none; display:inline-block; }
+        .ism-btn { font-family:'Cinzel Variable',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; padding:11px 22px; background:transparent; border:1px solid #1e1e1e; color:#444; cursor:pointer; transition:all .2s; text-decoration:none; display:inline-block; }
         .ism-btn:hover { border-color:#555; color:#888; }
         .ism-btn-primary { background:#fff; color:#000; border-color:#fff; font-weight:700; }
         .ism-btn-primary:hover { background:#e8e0d0; border-color:#e8e0d0; color:#000; }
         .ism-share-dropdown { position:absolute; top:100%; left:0; margin-top:8px; background:#0a0a0a; border:1px solid #1a1a1a; min-width:180px; z-index:50; }
-        .ism-share-option { display:block; width:100%; padding:11px 16px; background:transparent; border:none; border-bottom:1px solid #0f0f0f; color:#444; font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; text-align:left; transition:color .2s; text-decoration:none; }
+        .ism-share-option { display:block; width:100%; padding:11px 16px; background:transparent; border:none; border-bottom:1px solid #0f0f0f; color:#444; font-family:'Cinzel Variable',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; text-align:left; transition:color .2s; text-decoration:none; }
         .ism-share-option:hover { color:#e8e0d0; }
         .ism-divider { width:48px; height:1px; background:linear-gradient(to right,transparent,#444,transparent); margin:0 auto; }
       `}</style>
@@ -96,7 +95,7 @@ export default function ISMPage() {
             <div style={{ position: 'relative' }}>
               <div style={{ position: 'relative', aspectRatio: '3/4', overflow: 'hidden' }}>
                 <Image
-                  src="/images/artists/ism/ISM FACE.png"
+                  src="/images/artists/ism/ISM FACE.webp"
                   alt="ISM"
                   fill
                   style={{ objectFit: 'cover', filter: 'contrast(110%) brightness(0.9)' }}
@@ -113,7 +112,7 @@ export default function ISMPage() {
               {/* Sovereign Sound Music logo */}
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'center' }}>
                 <Image
-                  src="/images/artists/ism/Sovereign Sound Music.png"
+                  src="/images/artists/ism/Sovereign Sound Music.webp"
                   alt="Sovereign Sound Music"
                   width={80}
                   height={80}
@@ -198,7 +197,7 @@ export default function ISMPage() {
         <section style={{ position: 'relative', overflow: 'hidden', borderBottom: '1px solid #0f0f0f' }}>
           <div style={{ position: 'relative', height: '280px' }}>
             <Image
-              src="/images/artists/ism/ISM (2).png"
+              src="/images/artists/ism/ISM (2).webp"
               alt="ISM Pseudo Prophet"
               fill
               style={{ objectFit: 'cover', filter: 'brightness(0.4)' }}
@@ -257,9 +256,9 @@ export default function ISMPage() {
               {/* Album art row */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '2px', background: '#111', marginTop: '48px' }}>
                 {[
-                  { src: '/images/artists/ism/ISM (2).png', title: 'Pseudo Prophet' },
-                  { src: '/images/artists/ism/ISM Control and chaos.png', title: 'Control and Chaos' },
-                  { src: '/images/artists/ism/ISM (3).png', title: 'ISM' },
+                  { src: '/images/artists/ism/ISM (2).webp', title: 'Pseudo Prophet' },
+                  { src: '/images/artists/ism/ISM Control and chaos.webp', title: 'Control and Chaos' },
+                  { src: '/images/artists/ism/ISM (3).webp', title: 'ISM' },
                 ].map(album => (
                   <div key={album.title} style={{ position: 'relative', aspectRatio: '1', overflow: 'hidden', cursor: 'pointer' }}>
                     <Image src={album.src} alt={album.title} fill style={{ objectFit: 'cover', filter: 'brightness(0.5)', transition: 'filter .4s' }}
@@ -294,7 +293,7 @@ export default function ISMPage() {
               {/* ISM wrap image */}
               <div style={{ marginTop: '40px', position: 'relative', height: '200px', overflow: 'hidden' }}>
                 <Image
-                  src="/images/artists/ism/ISM wrap.jpg"
+                  src="/images/artists/ism/ISM wrap.webp"
                   alt="ISM Truth"
                   fill
                   style={{ objectFit: 'cover', objectPosition: 'top', opacity: 0, animation: 'ism-breathe 10s ease-in-out infinite' }}
@@ -319,7 +318,7 @@ export default function ISMPage() {
               {/* Spirit of Lethargy */}
               <div style={{ position: 'relative', overflow: 'hidden' }}>
                 <Image
-                  src="/images/artists/ism/ISM Suedo Prophet.png"
+                  src="/images/artists/ism/ISM Suedo Prophet.webp"
                   alt="Spirit of Lethargy"
                   width={640}
                   height={360}

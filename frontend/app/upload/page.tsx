@@ -80,18 +80,17 @@ export default function UploadPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .up-cinzel { font-family: 'Cinzel', serif; }
+        .up-cinzel { font-family: 'Cinzel Variable', serif; }
         .up-input { width: 100%; padding: 12px 16px; background: #080808; border: 1px solid #1a1a1a; color: #e8e0d0; font-size: 14px; outline: none; box-sizing: border-box; transition: border-color .2s; }
         .up-input:focus { border-color: #c9a84c44; }
         .up-input::placeholder { color: #2a2a2a; }
-        .up-label { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #444; display: block; margin-bottom: 8px; }
-        .up-btn { padding: 14px 32px; background: #c9a84c; color: #000; border: none; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-weight: 700; cursor: pointer; transition: background .2s; }
+        .up-label { font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #444; display: block; margin-bottom: 8px; }
+        .up-btn { padding: 14px 32px; background: #c9a84c; color: #000; border: none; font-family: 'Cinzel Variable', serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-weight: 700; cursor: pointer; transition: background .2s; }
         .up-btn:hover:not(:disabled) { background: #d4b85c; }
         .up-btn:disabled { opacity: .5; cursor: not-allowed; }
         .up-error { background: #1a0500; border: 1px solid #c0392b44; color: #c0392b; padding: 12px 16px; font-size: 12px; margin-bottom: 20px; }
         .up-section { background: #080808; border: 1px solid #1a1a1a; padding: 28px; margin-bottom: 2px; }
-        .up-section-title { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: #c9a84c; margin-bottom: 20px; }
+        .up-section-title { font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: #c9a84c; margin-bottom: 20px; }
         .up-realm-btn { background: #0a0a0a; border: 1px solid #1a1a1a; padding: 14px 16px; cursor: pointer; transition: all .2s; text-align: center; flex: 1; }
         .up-realm-btn:hover { border-color: #2a2a2a; }
         .up-type-btn { background: #0a0a0a; border: 1px solid #1a1a1a; padding: 16px; cursor: pointer; transition: all .2s; flex: 1; }
@@ -101,7 +100,7 @@ export default function UploadPage() {
         .up-declaration { display: flex; align-items: flex-start; gap: 14px; padding: 16px; border: 1px solid #1a1a1a; background: #050505; cursor: pointer; transition: border-color .2s; }
         .up-declaration:hover { border-color: #2a2a2a; }
         .up-declaration.checked { border-color: #c9a84c44; background: #0a0900; }
-        .up-genre-tag { display: inline-flex; align-items: center; gap: 6px; font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid #c9a84c44; color: #c9a84c; cursor: pointer; }
+        .up-genre-tag { display: inline-flex; align-items: center; gap: 6px; font-family: 'Cinzel Variable', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid #c9a84c44; color: #c9a84c; cursor: pointer; }
         .up-genre-tag:hover { border-color: #c0392b44; color: #c0392b; }
       `}</style>
 

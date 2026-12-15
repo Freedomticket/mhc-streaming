@@ -7,12 +7,12 @@ import Image from 'next/image'
 type Realm = 'all' | 'inferno' | 'purgatorio' | 'paradiso'
 
 const galleryItems = [
-  { id: 1, title: 'Descent I', realm: 'inferno', artist: 'Luna Eclipse', image: '/images/img1.png', description: 'A journey into the first circle' },
-  { id: 2, title: 'Ascent II', realm: 'purgatorio', artist: 'Rising Soul', image: '/images/img10.png', description: 'The mountain of purification' },
-  { id: 3, title: 'Sphere III', realm: 'paradiso', artist: 'Celestial Voices', image: '/images/img17.png', description: 'Radiant spheres of heaven' },
-  { id: 4, title: 'The Dark Wood', realm: 'inferno', artist: 'The Void', image: '/images/img1.png', description: 'Lost in the dark forest' },
-  { id: 5, title: 'Purgation', realm: 'purgatorio', artist: 'Green Spirit', image: '/images/img10.png', description: 'Cleansing through fire' },
-  { id: 6, title: 'The Empyrean', realm: 'paradiso', artist: 'Color Masters', image: '/images/img17.png', description: 'The highest heaven' },
+  { id: 1, title: 'Descent I', realm: 'inferno', artist: 'Luna Eclipse', image: '/images/img1.webp', description: 'A journey into the first circle' },
+  { id: 2, title: 'Ascent II', realm: 'purgatorio', artist: 'Rising Soul', image: '/images/img10.webp', description: 'The mountain of purification' },
+  { id: 3, title: 'Sphere III', realm: 'paradiso', artist: 'Celestial Voices', image: '/images/img17.webp', description: 'Radiant spheres of heaven' },
+  { id: 4, title: 'The Dark Wood', realm: 'inferno', artist: 'The Void', image: '/images/img1.webp', description: 'Lost in the dark forest' },
+  { id: 5, title: 'Purgation', realm: 'purgatorio', artist: 'Green Spirit', image: '/images/img10.webp', description: 'Cleansing through fire' },
+  { id: 6, title: 'The Empyrean', realm: 'paradiso', artist: 'Color Masters', image: '/images/img17.webp', description: 'The highest heaven' },
 ]
 
 export default function GalleryPage() {
@@ -32,11 +32,10 @@ export default function GalleryPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .gallery-cinzel { font-family: 'Cinzel', serif; }
+        .gallery-cinzel { font-family: 'Cinzel Variable', serif; }
         .gallery-card { background: #0a0a0a; border: 1px solid #1a1a1a; transition: all .3s; cursor: pointer; }
         .gallery-card:hover { border-color: #333; transform: translateY(-2px); }
-        .gallery-realm-btn { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; padding: 8px 20px; border: 1px solid #1e1e1e; background: transparent; color: #444; cursor: pointer; transition: all .2s; }
+        .gallery-realm-btn { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; padding: 8px 20px; border: 1px solid #1e1e1e; background: transparent; color: #444; cursor: pointer; transition: all .2s; }
         .gallery-realm-btn.active-inferno { border-color: #c0392b; color: #c0392b; }
         .gallery-realm-btn.active-purgatorio { border-color: #888; color: #888; }
         .gallery-realm-btn.active-paradiso { border-color: #c9a84c; color: #c9a84c; }

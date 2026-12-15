@@ -120,19 +120,18 @@ export default function CharterPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
-        .ch-cinzel { font-family: 'Cinzel', serif; }
+        .ch-cinzel { font-family: 'Cinzel Variable', serif; }
         .ch-garamond { font-family: 'EB Garamond', Georgia, serif; }
         .ch-article { border-bottom: 1px solid #0f0f0f; padding: 28px 0; cursor: pointer; transition: all .2s; }
         .ch-article:hover { padding-left: 8px; }
-        .ch-article-num { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: #c9a84c; margin-bottom: 6px; }
-        .ch-article-title { font-family: 'Cinzel', serif; font-size: 16px; color: #e8e0d0; letter-spacing: 1px; margin-bottom: 0; }
+        .ch-article-num { font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: #c9a84c; margin-bottom: 6px; }
+        .ch-article-title { font-family: 'Cinzel Variable', serif; font-size: 16px; color: #e8e0d0; letter-spacing: 1px; margin-bottom: 0; }
         .ch-article-content { font-family: 'EB Garamond', Georgia, serif; font-size: 16px; color: #555; line-height: 1.9; margin-top: 16px; white-space: pre-wrap; }
         .ch-article.active .ch-article-content { color: #888; }
         .ch-article.active .ch-article-title { color: #fff; }
         .ch-divider { width: 48px; height: 1px; background: linear-gradient(to right, transparent, #c9a84c, transparent); margin: 0 auto; }
-        .ch-ai-badge { display: inline-flex; align-items: center; gap: 6px; font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid #c9a84c44; color: #c9a84c; margin-top: 8px; }
-        .ch-back { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #333; text-decoration: none; transition: color .2s; display: inline-block; margin-bottom: 48px; }
+        .ch-ai-badge { display: inline-flex; align-items: center; gap: 6px; font-family: 'Cinzel Variable', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid #c9a84c44; color: #c9a84c; margin-top: 8px; }
+        .ch-back { font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #333; text-decoration: none; transition: color .2s; display: inline-block; margin-bottom: 48px; }
         .ch-back:hover { color: #c9a84c; }
         .ch-sovereign { background: linear-gradient(135deg, #0a0800 0%, #1a1200 100%); border: 1px solid #c9a84c33; border-radius: 4px; padding: 24px; margin-top: 16px; }
         .ch-sovereign-stat { text-align: center; padding: 12px; background: #000; border-radius: 4px; }

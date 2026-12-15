@@ -6,8 +6,7 @@ export default function AnalyticsPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .an-cinzel { font-family: 'Cinzel', serif; }
+        .an-cinzel { font-family: 'Cinzel Variable', serif; }
       `}</style>
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
         <div className="an-cinzel" style={{ fontSize: '9px', letterSpacing: '5px', color: '#c9a84c', textTransform: 'uppercase', marginBottom: '12px' }}>

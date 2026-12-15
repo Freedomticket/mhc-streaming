@@ -88,8 +88,7 @@ export default function SupervisorsPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
-        .sup-cinzel { font-family: 'Cinzel', serif; }
+        .sup-cinzel { font-family: 'Cinzel Variable', serif; }
         .sup-garamond { font-family: 'EB Garamond', serif; }
 
         .sup-feature-card {
@@ -127,7 +126,7 @@ export default function SupervisorsPage() {
         }
 
         .sup-cta-btn {
-          font-family: 'Cinzel', serif;
+          font-family: 'Cinzel Variable', serif;
           font-size: 10px;
           letter-spacing: 3px;
           text-transform: uppercase;

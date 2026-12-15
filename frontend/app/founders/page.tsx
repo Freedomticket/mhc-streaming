@@ -87,8 +87,7 @@ export default function FoundersPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
-        .fo-cinzel { font-family: 'Cinzel', serif; }
+        .fo-cinzel { font-family: 'Cinzel Variable', serif; }
         .fo-garamond { font-family: 'EB Garamond', serif; }
         .fo-input {
           width: 100%; padding: 12px 16px;
@@ -99,7 +98,7 @@ export default function FoundersPage() {
         .fo-input:focus { border-color: #c9a84c44; }
         .fo-input::placeholder { color: #2a2a2a; }
         .fo-label {
-          font-family: 'Cinzel', serif; font-size: 9px;
+          font-family: 'Cinzel Variable', serif; font-size: 9px;
           letter-spacing: 3px; text-transform: uppercase;
           color: #444; display: block; margin-bottom: 8px;
         }
@@ -108,7 +107,7 @@ export default function FoundersPage() {
           padding: 28px; margin-bottom: 2px;
         }
         .fo-section-title {
-          font-family: 'Cinzel', serif; font-size: 9px;
+          font-family: 'Cinzel Variable', serif; font-size: 9px;
           letter-spacing: 4px; text-transform: uppercase;
           color: #c9a84c; margin-bottom: 20px;
         }
@@ -120,7 +119,7 @@ export default function FoundersPage() {
         .fo-realm-card:hover { background: #0a0a0a; }
         .fo-btn {
           padding: 14px 32px; border: none;
-          font-family: 'Cinzel', serif; font-size: 11px;
+          font-family: 'Cinzel Variable', serif; font-size: 11px;
           letter-spacing: 3px; text-transform: uppercase;
           font-weight: 700; cursor: pointer; transition: opacity .2s;
         }

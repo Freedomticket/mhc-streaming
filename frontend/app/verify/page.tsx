@@ -11,13 +11,12 @@ export default function VerifyPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .v-cinzel { font-family: 'Cinzel', serif; }
+        .v-cinzel { font-family: 'Cinzel Variable', serif; }
         .v-input { width: 100%; padding: 12px 16px; background: #080808; border: 1px solid #1a1a1a; color: #e8e0d0; font-size: 13px; outline: none; box-sizing: border-box; }
         .v-input:focus { border-color: #c9a84c44; }
-        .v-btn { font-family: 'Cinzel',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 28px; background: #c9a84c; color: #000; border: none; cursor: pointer; font-weight: 700; transition: background .2s; }
+        .v-btn { font-family: 'Cinzel Variable',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 28px; background: #c9a84c; color: #000; border: none; cursor: pointer; font-weight: 700; transition: background .2s; }
         .v-btn:hover { background: #d4b85c; }
-        .v-btn-ghost { font-family: 'Cinzel',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 28px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
+        .v-btn-ghost { font-family: 'Cinzel Variable',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 28px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
         .v-btn-ghost:hover { border-color: #555; color: #888; }
       `}</style>
 

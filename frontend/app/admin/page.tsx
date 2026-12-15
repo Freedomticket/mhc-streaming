@@ -80,13 +80,12 @@ export default function AdminPage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .adm-cinzel { font-family: 'Cinzel', serif; }
-        .adm-tab { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; padding: 10px 20px; background: transparent; border: none; border-bottom: 1px solid #111; color: #333; cursor: pointer; transition: all .2s; }
+        .adm-cinzel { font-family: 'Cinzel Variable', serif; }
+        .adm-tab { font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; padding: 10px 20px; background: transparent; border: none; border-bottom: 1px solid #111; color: #333; cursor: pointer; transition: all .2s; }
         .adm-tab.active { color: #c9a84c; border-bottom-color: #c9a84c; }
         .adm-card { background: #0a0a0a; border: 1px solid #1a1a1a; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; transition: border-color .2s; }
         .adm-card:hover { border-color: #2a2a2a; }
-        .adm-btn { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 7px 14px; border: none; cursor: pointer; transition: all .2s; }
+        .adm-btn { font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 7px 14px; border: none; cursor: pointer; transition: all .2s; }
         .adm-btn-gold { background: #c9a84c; color: #000; font-weight: 700; }
         .adm-btn-gold:hover { background: #d4b85c; }
         .adm-btn-ghost { background: transparent; border: 1px solid #1e1e1e; color: #444; }

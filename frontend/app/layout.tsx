@@ -1,3 +1,8 @@
+import '@fontsource-variable/inter'
+import '@fontsource-variable/cinzel'
+import '@fontsource/eb-garamond/400.css'
+import '@fontsource/eb-garamond/500.css'
+import '@fontsource/eb-garamond/400-italic.css'
 import './globals.css'
 import type { Metadata } from 'next'
 import Header from './components/Header'
@@ -17,11 +22,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Cinzel:wght@400..900&display=swap" rel="stylesheet" />
-      </head>
       <body className="min-h-screen bg-infernoDark text-white antialiased font-inter">
         <Header />
         {children}

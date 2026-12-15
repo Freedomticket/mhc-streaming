@@ -174,9 +174,8 @@ export default function HomePage() {
     <main className="min-h-screen" style={{ background: '#000', color: '#e8e0d0' }}>
 
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&display=swap');
 
-        .mhc-font-display { font-family: 'Cinzel', 'Georgia', serif; }
+        .mhc-font-display { font-family: 'Cinzel Variable', 'Georgia', serif; }
 
         @keyframes mhc-flicker {
           0%,100%{opacity:1} 45%{opacity:.88} 55%{opacity:.95}
@@ -209,7 +208,7 @@ export default function HomePage() {
           background:linear-gradient(to top, #000 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
         }
         .mhc-realm-label {
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
           font-size:9px; letter-spacing:4px;
           text-transform:uppercase;
           display:inline-block;
@@ -230,10 +229,10 @@ export default function HomePage() {
         .mhc-pillar-eyebrow {
           font-size:9px; letter-spacing:4px; text-transform:uppercase;
           color:#c9a84c; margin-bottom:10px;
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
         }
         .mhc-pillar-title {
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
           font-size:14px; color:#e8e0d0;
           margin-bottom:10px; letter-spacing:1px;
         }
@@ -255,7 +254,7 @@ export default function HomePage() {
         .mhc-card-paradiso:hover { background:#0c0a00; border-bottom-color:#c9a84c; }
 
         .mhc-artist-name {
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
           font-size:14px; font-weight:700;
           color:#e8e0d0; letter-spacing:1px;
           margin-bottom:3px;
@@ -315,7 +314,7 @@ export default function HomePage() {
         .mhc-sub-card-featured:hover { border-color:#c9a84c; }
 
         .mhc-sub-tier {
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
           font-size:12px; letter-spacing:3px;
           text-transform:uppercase; margin-bottom:12px;
         }
@@ -348,7 +347,7 @@ export default function HomePage() {
           border:none; cursor:pointer;
           transition:background .2s;
           text-decoration:none; display:inline-block;
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
         }
         .mhc-hero-btn-primary:hover { background:#d4b85c; }
         .mhc-hero-btn-secondary {
@@ -359,18 +358,18 @@ export default function HomePage() {
           border:1px solid #2a2a2a; cursor:pointer;
           transition:all .2s;
           text-decoration:none; display:inline-block;
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
         }
         .mhc-hero-btn-secondary:hover { border-color:#555; color:#fff; }
 
         .mhc-section-eyebrow {
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
           font-size:9px; letter-spacing:5px;
           color:#c9a84c; text-transform:uppercase;
           text-align:center; margin-bottom:10px;
         }
         .mhc-section-title {
-          font-family:'Cinzel',serif;
+          font-family:'Cinzel Variable',serif;
           font-size:clamp(18px,3vw,26px);
           color:#fff; text-align:center;
           margin-bottom:6px; letter-spacing:2px;
@@ -387,7 +386,7 @@ export default function HomePage() {
         className="relative flex flex-col justify-center items-center text-center px-4 py-24"
         style={{
           minHeight: '600px',
-          backgroundImage: `linear-gradient(135deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.85) 100%),url('/images/new-hero-img1.png')`,
+          backgroundImage: `linear-gradient(135deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.85) 100%),url('/images/new-hero-img1.webp')`,
           backgroundSize:'cover', backgroundPosition:'center 40%',
           borderBottom:'1px solid #111',
         }}
@@ -486,9 +485,9 @@ export default function HomePage() {
 
           <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'2px', background:'#111', maxWidth:'1100px', margin:'0 auto' }}>
             {[
-              { name:'INFERNO', img:'/images/img1.png', desc:'Realm of passion and raw creation', tags:['Dark Mode','Fire FX'], realm:'INFERNO' as Realm },
-              { name:'PURGATORIO', img:'/images/img10.png', desc:'Realm of transformation and growth', tags:['Gradient','Mist FX'], realm:'PURGATORIO' as Realm },
-              { name:'PARADISO', img:'/images/img17.png', desc:'Realm of divine light and harmony', tags:['Light Mode','Ray FX'], realm:'PARADISO' as Realm },
+              { name:'INFERNO', img:'/images/img1.webp', desc:'Realm of passion and raw creation', tags:['Dark Mode','Fire FX'], realm:'INFERNO' as Realm },
+              { name:'PURGATORIO', img:'/images/img10.webp', desc:'Realm of transformation and growth', tags:['Gradient','Mist FX'], realm:'PURGATORIO' as Realm },
+              { name:'PARADISO', img:'/images/img17.webp', desc:'Realm of divine light and harmony', tags:['Light Mode','Ray FX'], realm:'PARADISO' as Realm },
             ].map((r) => (
               <Link
                 key={r.name}
@@ -545,7 +544,7 @@ export default function HomePage() {
           <div
             style={{
               position:'absolute', inset:0, pointerEvents:'none',
-              backgroundImage:"url('/images/img7.png')",
+              backgroundImage:"url('/images/img7.webp')",
               backgroundSize:'cover', backgroundPosition:'center',
               opacity:.06, animation:'mhc-fadeInOut 8s ease-in-out infinite'
             }}

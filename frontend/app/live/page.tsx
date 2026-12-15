@@ -27,18 +27,17 @@ export default function LivePage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .live-cinzel { font-family: 'Cinzel', serif; }
+        .live-cinzel { font-family: 'Cinzel Variable', serif; }
         @keyframes live-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
         .live-dot { animation: live-pulse 1.5s ease-in-out infinite; }
         .stream-card { background: #0a0a0a; border: 1px solid #1a1a1a; padding: 24px; transition: border-color .3s; }
         .stream-card:hover { border-color: #2a2a2a; }
-        .notify-btn { font-family: 'Cinzel',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 8px 18px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
+        .notify-btn { font-family: 'Cinzel Variable',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 8px 18px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
         .notify-btn:hover { border-color: #c9a84c; color: #c9a84c; }
         .notify-btn.active { border-color: #c9a84c; color: #c9a84c; background: #c9a84c11; }
         .live-input { width: 100%; padding: 12px 16px; background: #080808; border: 1px solid #1a1a1a; color: #e8e0d0; font-size: 13px; outline: none; }
         .live-input:focus { border-color: #c9a84c44; }
-        .live-submit { font-family: 'Cinzel',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 24px; background: #c9a84c; color: #000; border: none; cursor: pointer; font-weight: 700; transition: background .2s; }
+        .live-submit { font-family: 'Cinzel Variable',serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 24px; background: #c9a84c; color: #000; border: none; cursor: pointer; font-weight: 700; transition: background .2s; }
         .live-submit:hover { background: #d4b85c; }
       `}</style>
 

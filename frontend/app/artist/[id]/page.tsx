@@ -303,22 +303,21 @@ export default function ArtistPage({ params }: { params: { id: string } }) {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&display=swap');
-        .ap-cinzel { font-family: 'Cinzel', serif; }
-        .ap-tab { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; padding: 10px 24px; background: transparent; border: none; border-bottom: 1px solid #111; color: #333; cursor: pointer; transition: all .2s; }
+        .ap-cinzel { font-family: 'Cinzel Variable', serif; }
+        .ap-tab { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; padding: 10px 24px; background: transparent; border: none; border-bottom: 1px solid #111; color: #333; cursor: pointer; transition: all .2s; }
         .ap-tab.active { color: #e8e0d0; border-bottom-color: currentColor; }
         .ap-track { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #0f0f0f; gap: 16px; cursor: pointer; transition: background .2s; }
         .ap-track:hover { background: #080808; padding-left: 8px; padding-right: 8px; margin: 0 -8px; }
-        .ap-follow-btn { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 32px; border: none; cursor: pointer; font-weight: 700; transition: all .2s; }
-        .ap-msg-btn { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 20px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
+        .ap-follow-btn { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 32px; border: none; cursor: pointer; font-weight: 700; transition: all .2s; }
+        .ap-msg-btn { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 20px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
         .ap-msg-btn:hover { border-color: #444; color: #888; }
-        .ap-genre { font-family: 'Cinzel', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid #1a1a1a; color: #333; }
-        .ap-share-btn { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 20px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 8px; }
+        .ap-genre { font-family: 'Cinzel Variable', serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid #1a1a1a; color: #333; }
+        .ap-share-btn { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 20px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 8px; }
         .ap-share-btn:hover { border-color: #c9a84c44; color: #c9a84c; }
         .ap-share-dropdown { position: absolute; top: 100%; left: 0; margin-top: 8px; background: #0a0a0a; border: 1px solid #1a1a1a; min-width: 200px; z-index: 50; }
-        .ap-share-option { display: block; width: 100%; padding: 12px 16px; background: transparent; border: none; border-bottom: 1px solid #0f0f0f; color: #555; font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; text-align: left; transition: all .2s; text-decoration: none; }
+        .ap-share-option { display: block; width: 100%; padding: 12px 16px; background: transparent; border: none; border-bottom: 1px solid #0f0f0f; color: #555; font-family: 'Cinzel Variable', serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; text-align: left; transition: all .2s; text-decoration: none; }
         .ap-share-option:hover { background: #111; color: #c9a84c; }
-        .ap-copy-btn { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 20px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
+        .ap-copy-btn { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 20px; background: transparent; border: 1px solid #1e1e1e; color: #444; cursor: pointer; transition: all .2s; }
         .ap-copy-btn:hover { border-color: #c9a84c44; color: #c9a84c; }
         .ap-copy-btn.copied { border-color: #4caf5044; color: #4caf50; }
       `}</style>

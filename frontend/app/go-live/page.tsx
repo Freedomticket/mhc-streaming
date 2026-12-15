@@ -6,8 +6,7 @@ export default function GoLivePage() {
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
-        .gl-cinzel { font-family: 'Cinzel', serif; }
+        .gl-cinzel { font-family: 'Cinzel Variable', serif; }
         @keyframes gl-pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
         .gl-dot { animation: gl-pulse 1.5s ease-in-out infinite; }
       `}</style>
