@@ -4,9 +4,17 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
-import { AuthorshipDeclaration } from '@/app/components/upload/AuthorshipDeclaration'
 
-type ContentType = 'human' | 'ai-assisted'
+type Part = 'human' | 'ai' | 'mixed'
+type AiStatus = 'human' | 'ai_assisted' | 'ai_generated'
+
+// Mirrors minimumAiStatus() in packages/common/src/rights.ts. This is only a live preview:
+// the server re-checks everything and is the authority.
+function minimumStatus(d: { leadVocals: Part | 'none'; primaryInstrumental: Part; lyrics: Part; aiSupportingParts: boolean; promptOnly: boolean }): AiStatus {
+  if (d.promptOnly || d.leadVocals === 'ai' || d.leadVocals === 'mixed' || d.primaryInstrumental === 'ai') return 'ai_generated'
+  if (d.primaryInstrumental === 'mixed' || d.lyrics !== 'human' || d.aiSupportingParts) return 'ai_assisted'
+  return 'human'
+}
 type Realm = 'inferno' | 'purgatorio' | 'paradiso'
 
 export default function UploadPage() {
@@ -15,8 +23,24 @@ export default function UploadPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [realm, setRealm] = useState<Realm>('inferno')
-  const [contentType, setContentType] = useState<ContentType>('human')
-  const [humanDeclaration, setHumanDeclaration] = useState(false)
+  const [leadVocals, setLeadVocals] = useState<Part | 'none'>('human')
+  const [primaryInstrumental, setPrimaryInstrumental] = useState<Part>('human')
+  const [lyrics, setLyrics] = useState<Part>('human')
+  const [artwork, setArtwork] = useState<Part>('human')
+  const [aiSupportingParts, setAiSupportingParts] = useState(false)
+  const [promptOnly, setPromptOnly] = useState(false)
+  const [masteringTool, setMasteringTool] = useState('')
+  const [humanContribution, setHumanContribution] = useState('')
+  const [aiToolName, setAiToolName] = useState('')
+  const [aiToolLicense, setAiToolLicense] = useState('')
+  const [isrc, setIsrc] = useState('')
+  const [syncLicensing, setSyncLicensing] = useState(false)
+  const [nonProWarranty, setNonProWarranty] = useState(false)
+  const [aiRightsWarranty, setAiRightsWarranty] = useState(false)
+
+  const aiStatus = minimumStatus({ leadVocals, primaryInstrumental, lyrics, aiSupportingParts, promptOnly })
+  const isAi = aiStatus !== 'human'
+  const label = aiStatus === 'ai_generated' ? 'AI-Generated' : aiStatus === 'ai_assisted' ? 'AI-Assisted' : null
   const [genres, setGenres] = useState<string[]>([])
   const [genreInput, setGenreInput] = useState('')
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -56,22 +80,42 @@ export default function UploadPage() {
     e.preventDefault()
     if (!file) { setError('Please select a file'); return }
     if (!title.trim()) { setError('Please enter a title'); return }
-    if (!humanDeclaration) { setError('Please confirm the creator declaration to upload'); return }
+    if (!nonProWarranty) { setError('Please accept the non-PRO warranty to upload'); return }
+    if (isAi && (!aiToolName.trim() || !aiToolLicense.trim() || !aiRightsWarranty)) {
+      setError('AI-involved tracks need the tool name, your plan, and the commercial-rights confirmation')
+      return
+    }
 
     setUploading(true)
     setError('')
     setUploadProgress(0)
 
     try {
-      const { data } = await api.uploadFile(
+      await api.uploadFile(
         '/media/upload',
         file,
-        { title, description, realm, contentType, genres },
+        {
+          title,
+          description,
+          realm,
+          genres,
+          isrc: isrc.trim(),
+          aiStatus,
+          nonProWarranty,
+          aiRightsWarranty: isAi ? aiRightsWarranty : false,
+          aiToolName: isAi ? aiToolName.trim() : '',
+          aiToolLicense: isAi ? aiToolLicense.trim() : '',
+          syncLicensing: aiStatus === 'ai_generated' ? false : syncLicensing,
+          aiDisclosure: JSON.stringify({
+            leadVocals, primaryInstrumental, lyrics, artwork, aiSupportingParts, promptOnly,
+            masteringTool: masteringTool.trim(), humanContribution: humanContribution.trim(),
+          }),
+        },
         (progress) => setUploadProgress(progress)
       )
-      router.push(`/watch/${data.videoId}`)
+      router.push('/dashboard')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Upload failed. Please try again.')
+      setError(err.response?.data?.error || err.response?.data?.message || 'Upload failed. Please try again.')
     } finally {
       setUploading(false)
     }
@@ -200,37 +244,92 @@ export default function UploadPage() {
             </div>
           </div>
 
-          {/* Content Type */}
+          {/* How was this made? AI disclosure checklist */}
           <div className="up-section">
-            <div className="up-section-title">Content Type</div>
-            <div style={{ display: 'flex', gap: '2px', background: '#111', marginBottom: '0' }}>
-              <div
-                className="up-type-btn"
-                style={{ borderColor: contentType === 'human' ? '#c9a84c44' : '#1a1a1a' }}
-                onClick={() => setContentType('human')}
-              >
-                <div className="up-cinzel" style={{ fontSize: '10px', letterSpacing: '2px', color: contentType === 'human' ? '#c9a84c' : '#444', marginBottom: '4px' }}>🎵 Human Created</div>
-                <div style={{ fontSize: '11px', color: '#333' }}>100% human — no AI tools used</div>
+            <div className="up-section-title">How was this made?</div>
+            <p style={{ fontSize: '12px', color: '#555', marginBottom: '20px', lineHeight: 1.6 }}>
+              Answer honestly. The label shown to listeners follows from your answers and cannot be set lighter than they allow.
+            </p>
+            {([
+              ['Lead vocals', leadVocals, setLeadVocals, true],
+              ['Main instrumental parts', primaryInstrumental, setPrimaryInstrumental, false],
+              ['Lyrics', lyrics, setLyrics, false],
+              ['Cover art (shown for transparency)', artwork, setArtwork, false],
+            ] as const).map(([name, value, set, allowNone]) => (
+              <div key={name} style={{ marginBottom: '16px' }}>
+                <label className="up-label">{name}</label>
+                <select className="up-input" value={value} disabled={uploading} onChange={e => (set as (v: any) => void)(e.target.value)}>
+                  <option value="human">Human made or performed</option>
+                  <option value="mixed">Mix of human and AI</option>
+                  <option value="ai">AI generated</option>
+                  {allowNone && <option value="none">No vocals (instrumental)</option>}
+                </select>
               </div>
-              <div
-                className="up-type-btn"
-                style={{ borderColor: contentType === 'ai-assisted' ? '#c9a84c44' : '#1a1a1a' }}
-                onClick={() => setContentType('ai-assisted')}
-              >
-                <div className="up-cinzel" style={{ fontSize: '10px', letterSpacing: '2px', color: contentType === 'ai-assisted' ? '#c9a84c' : '#444', marginBottom: '4px' }}>⚡ AI-Assisted</div>
-                <div style={{ fontSize: '11px', color: '#333' }}>Human direction + AI tools</div>
-              </div>
+            ))}
+            <label className="up-declaration" style={{ marginBottom: '8px' }}>
+              <input type="checkbox" checked={aiSupportingParts} onChange={e => setAiSupportingParts(e.target.checked)} />
+              <span style={{ fontSize: '12px', color: '#888' }}>AI made some supporting parts (fills, stems, extra layers)</span>
+            </label>
+            <label className="up-declaration" style={{ marginBottom: '16px' }}>
+              <input type="checkbox" checked={promptOnly} onChange={e => setPromptOnly(e.target.checked)} />
+              <span style={{ fontSize: '12px', color: '#888' }}>The whole track came from prompts</span>
+            </label>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="up-label">Mastering tool (optional)</label>
+              <input className="up-input" value={masteringTool} onChange={e => setMasteringTool(e.target.value)} placeholder="e.g. LANDR" maxLength={120} disabled={uploading} />
             </div>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="up-label">What did humans write, perform, arrange or edit?</label>
+              <textarea className="up-input" rows={3} value={humanContribution} onChange={e => setHumanContribution(e.target.value)} placeholder="e.g. All lyrics, arrangement, and the hook vocals" maxLength={500} disabled={uploading} />
+            </div>
+            <div className="up-section-title" style={{ marginTop: '8px', marginBottom: '8px' }}>
+              Label shown to listeners: {label ?? 'none (human made)'}
+            </div>
+            {aiStatus === 'ai_generated' && (
+              <div style={{ fontSize: '12px', color: '#c9a84c', lineHeight: 1.6 }}>
+                This track can be streamed, sold and added to playlists. It is not available for sync licensing.
+              </div>
+            )}
+            {isAi && (
+              <div style={{ marginTop: '16px' }}>
+                <div style={{ marginBottom: '16px' }}>
+                  <label className="up-label">AI tool used *</label>
+                  <input className="up-input" value={aiToolName} onChange={e => setAiToolName(e.target.value)} placeholder="Tool name" maxLength={120} disabled={uploading} />
+                </div>
+                <div style={{ marginBottom: '16px' }}>
+                  <label className="up-label">Your plan with that tool *</label>
+                  <input className="up-input" value={aiToolLicense} onChange={e => setAiToolLicense(e.target.value)} placeholder="e.g. Pro plan, commercial use" maxLength={200} disabled={uploading} />
+                </div>
+                <label className="up-declaration">
+                  <input type="checkbox" checked={aiRightsWarranty} onChange={e => setAiRightsWarranty(e.target.checked)} />
+                  <span style={{ fontSize: '12px', color: '#888' }}>
+                    I hold a paid commercial plan with the tool used, granting full master and distribution rights for this audio.
+                  </span>
+                </label>
+              </div>
+            )}
           </div>
 
-          {/* Creator Declaration — full legal-grade authorship gate */}
+          {/* Rights */}
           <div className="up-section">
-            <div className="up-section-title">Creator Declaration *</div>
-            <AuthorshipDeclaration
-              declared={humanDeclaration}
-              onChange={setHumanDeclaration}
-              trackTitle={title || undefined}
-            />
+            <div className="up-section-title">Rights</div>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="up-label">ISRC (optional)</label>
+              <input className="up-input" value={isrc} onChange={e => setIsrc(e.target.value)} placeholder="CC-XXX-YY-NNNNN" maxLength={20} disabled={uploading} />
+            </div>
+            <label className="up-declaration" style={{ marginBottom: '8px' }}>
+              <input type="checkbox" checked={nonProWarranty} onChange={e => setNonProWarranty(e.target.checked)} />
+              <span style={{ fontSize: '12px', color: '#888' }}>
+                I warrant that this composition is NOT registered with ASCAP, BMI, SESAC, GMR, or any foreign performing rights organization, and I grant MHC a direct, non-exclusive license to stream it. *
+              </span>
+            </label>
+            <label className="up-declaration" style={{ opacity: aiStatus === 'ai_generated' ? 0.5 : 1 }}>
+              <input type="checkbox" checked={aiStatus === 'ai_generated' ? false : syncLicensing} disabled={aiStatus === 'ai_generated'} onChange={e => setSyncLicensing(e.target.checked)} />
+              <span style={{ fontSize: '12px', color: '#888' }}>
+                Offer this track for sync licensing to production houses
+                {aiStatus === 'ai_generated' ? ' (not available for AI-Generated tracks)' : ''}
+              </span>
+            </label>
           </div>
 
           {/* Progress */}
@@ -248,7 +347,7 @@ export default function UploadPage() {
 
           {/* Submit */}
           <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
-            <button type="submit" className="up-btn" disabled={uploading || !file || !humanDeclaration}>
+            <button type="submit" className="up-btn" disabled={uploading || !file || !nonProWarranty}>
               {uploading ? `Uploading... ${uploadProgress}%` : 'Upload to Realm'}
             </button>
             <Link href="/dashboard" style={{ fontFamily: 'Cinzel,serif', fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase', padding: '14px 24px', border: '1px solid #1a1a1a', color: '#444', textDecoration: 'none', display: 'inline-block', transition: 'all .2s' }}>

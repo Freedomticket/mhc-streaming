@@ -1031,6 +1031,8 @@ model Track {
   // Generative tool used + confirmation of paid commercial rights (required unless human)
   aiToolName    String?
   aiToolLicense String?
+  // Artist's AI checklist (lead vocals, instrumental, lyrics, artwork, mastering tool, human contribution)
+  aiDisclosure  Json?
 
   // Timestamped warranty record (forensic log)
   nonProWarrantyAt      DateTime?

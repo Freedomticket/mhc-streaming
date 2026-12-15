@@ -15,6 +15,7 @@ import {
   getIpSalt,
   AuthRequest,
   validateUploadRights,
+  industryAiLabel,
   normalizeIsrc,
   MERCH_KINDS,
   AI_STATUSES,
@@ -203,6 +204,7 @@ app.post('/upload', uploadAttemptLimiter, authenticateToken, requireOnboarded, u
           syncLicensing: r.syncLicensing,
           aiToolName: r.aiToolName,
           aiToolLicense: r.aiToolLicense,
+          aiDisclosure: r.aiDisclosure ? (r.aiDisclosure as any) : undefined,
           nonProWarrantyAt: r.nonProWarrantyAt,
           aiRightsWarrantyAt: r.aiRightsWarrantyAt,
           warrantyVersion: r.warrantyVersion,
@@ -230,6 +232,7 @@ app.post('/upload', uploadAttemptLimiter, authenticateToken, requireOnboarded, u
         title: track.title,
         isrc: track.isrc,
         aiStatus: track.aiStatus,
+        industryLabel: industryAiLabel(track.aiStatus),
         proStatus: track.proStatus,
         syncLicensing: track.syncLicensing,
         originalName: file.originalname,
@@ -315,6 +318,7 @@ app.get('/library/sync', authenticateToken, async (req: AuthRequest, res: Respon
     return res.json({
       tracks: tracks.map((t) => ({
         id: t.id, title: t.title, isrc: t.isrc, aiStatus: t.aiStatus, proStatus: t.proStatus,
+        industryLabel: industryAiLabel(t.aiStatus),
         // creator-declared; becomes "verified" only once admin review confirms it
         humanCreated: t.aiStatus === 'human',
         allowedScopes: allowedSyncScopes(t.aiStatus),

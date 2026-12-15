@@ -16,6 +16,92 @@ export const AI_RIGHTS_WARRANTY_TEXT =
 export const AI_STATUSES = ['human', 'hybrid', 'ai_assisted', 'ai_generated'] as const;
 export type AiStatus = (typeof AI_STATUSES)[number];
 
+// ── AI disclosure checklist (July 2026 industry labels) ──────────────────────
+// IFPI / RIAA / A2IM / WIN / IMPALA publish two track labels: "AI-Generated" (AI lead vocals,
+// a key instrumental part, or a prompt-built track) and "AI-Assisted" (humans perform the lead
+// vocals and primary instrumental, AI supports). The artist ticks the checklist; the platform
+// works out the lightest status it allows and refuses any claim lighter than that, so a track
+// with AI lead vocals can never be declared "human" or "hybrid" to reach sync licensing.
+// Artwork and mastering tools are recorded for transparency but do not change the audio label.
+
+export type DisclosurePart = 'human' | 'ai' | 'mixed';
+export type LeadVocals = DisclosurePart | 'none'; // 'none' = instrumental
+
+export interface AiDisclosure {
+  leadVocals: LeadVocals;
+  primaryInstrumental: DisclosurePart;
+  lyrics: DisclosurePart;
+  artwork: DisclosurePart;
+  aiSupportingParts: boolean; // AI-made fills, stems or secondary parts
+  promptOnly: boolean; // whole track produced from prompts
+  masteringTool: string | null;
+  humanContribution: string | null; // what the humans wrote, played, arranged or edited
+}
+
+export type IndustryAiLabel = 'AI-Generated' | 'AI-Assisted' | null;
+
+/** The label to show listeners and buyers for a stored aiStatus. */
+export function industryAiLabel(aiStatus: string): IndustryAiLabel {
+  if (aiStatus === 'ai_generated') return 'AI-Generated';
+  if (aiStatus === 'ai_assisted' || aiStatus === 'hybrid') return 'AI-Assisted';
+  return null;
+}
+
+const AI_RANK: Record<string, number> = { human: 0, hybrid: 1, ai_assisted: 1, ai_generated: 2 };
+export function aiStatusRank(aiStatus: string): number {
+  return AI_RANK[aiStatus] ?? 2;
+}
+
+/** Lightest aiStatus this checklist allows. 'mixed' lead vocals count as AI (conservative). */
+export function minimumAiStatus(d: AiDisclosure): AiStatus {
+  if (d.promptOnly || d.leadVocals === 'ai' || d.leadVocals === 'mixed' || d.primaryInstrumental === 'ai') {
+    return 'ai_generated';
+  }
+  if (d.primaryInstrumental === 'mixed' || d.lyrics !== 'human' || d.aiSupportingParts) return 'ai_assisted';
+  return 'human';
+}
+
+const PARTS: readonly string[] = ['human', 'ai', 'mixed'];
+
+export type DisclosureResult =
+  | { ok: true; value: AiDisclosure | null }
+  | { ok: false; error: string };
+
+/** Accepts an object (JSON body) or a JSON string (multipart form). Absent = null. */
+export function parseAiDisclosure(input: unknown): DisclosureResult {
+  if (input === undefined || input === null || input === '') return { ok: true, value: null };
+  let raw: any = input;
+  if (typeof input === 'string') {
+    try { raw = JSON.parse(input); } catch { return { ok: false, error: 'aiDisclosure must be valid JSON.' }; }
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { ok: false, error: 'aiDisclosure must be an object.' };
+  }
+  const part = (v: unknown, name: string, extra?: string[]): string | null =>
+    typeof v === 'string' && (PARTS.includes(v) || (extra ?? []).includes(v)) ? v : null;
+  const leadVocals = part(raw.leadVocals, 'leadVocals', ['none']);
+  const primaryInstrumental = part(raw.primaryInstrumental, 'primaryInstrumental');
+  const lyrics = part(raw.lyrics, 'lyrics');
+  const artwork = raw.artwork === undefined ? 'human' : part(raw.artwork, 'artwork');
+  if (!leadVocals) return { ok: false, error: 'aiDisclosure.leadVocals must be human, ai, mixed or none.' };
+  if (!primaryInstrumental) return { ok: false, error: 'aiDisclosure.primaryInstrumental must be human, ai or mixed.' };
+  if (!lyrics) return { ok: false, error: 'aiDisclosure.lyrics must be human, ai or mixed.' };
+  if (!artwork) return { ok: false, error: 'aiDisclosure.artwork must be human, ai or mixed.' };
+  return {
+    ok: true,
+    value: {
+      leadVocals: leadVocals as LeadVocals,
+      primaryInstrumental: primaryInstrumental as DisclosurePart,
+      lyrics: lyrics as DisclosurePart,
+      artwork: artwork as DisclosurePart,
+      aiSupportingParts: isTrue(raw.aiSupportingParts),
+      promptOnly: isTrue(raw.promptOnly),
+      masteringTool: cleanText(raw.masteringTool, 120),
+      humanContribution: cleanText(raw.humanContribution, 500),
+    },
+  };
+}
+
 export const PRO_STATUSES = ['unregistered', 'pro_registered'] as const;
 export type ProStatus = (typeof PRO_STATUSES)[number];
 
@@ -28,6 +114,7 @@ export interface UploadRightsInput {
   aiToolName?: unknown;
   aiToolLicense?: unknown;
   syncLicensing?: unknown;
+  aiDisclosure?: unknown;
 }
 
 export interface UploadRights {
@@ -36,6 +123,7 @@ export interface UploadRights {
   syncLicensing: boolean;
   aiToolName: string | null;
   aiToolLicense: string | null;
+  aiDisclosure: AiDisclosure | null;
   nonProWarrantyAt: Date;
   aiRightsWarrantyAt: Date | null;
   warrantyVersion: string;
@@ -64,6 +152,18 @@ export function validateUploadRights(input: UploadRightsInput, now: Date = new D
 
   if (!isTrue(input.nonProWarranty)) {
     return { ok: false, error: 'You must accept the non-PRO warranty to upload.' };
+  }
+
+  const disclosure = parseAiDisclosure(input.aiDisclosure);
+  if (!disclosure.ok) return { ok: false, error: disclosure.error };
+  if (disclosure.value) {
+    const min = minimumAiStatus(disclosure.value);
+    if (aiStatusRank(aiStatus) < aiStatusRank(min)) {
+      return {
+        ok: false,
+        error: `Your AI checklist means this track must be declared "${min}", not "${aiStatus}".`,
+      };
+    }
   }
 
   const isAi = aiStatus !== 'human';
@@ -96,6 +196,7 @@ export function validateUploadRights(input: UploadRightsInput, now: Date = new D
       syncLicensing,
       aiToolName,
       aiToolLicense,
+      aiDisclosure: disclosure.value,
       nonProWarrantyAt: now,
       aiRightsWarrantyAt,
       warrantyVersion: WARRANTY_VERSION,

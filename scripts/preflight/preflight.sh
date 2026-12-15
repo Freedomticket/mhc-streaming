@@ -77,6 +77,7 @@ done
 echo "== 4. Access control + upload-quota checks"
 if ROOT="$ROOT" PREFLIGHT_DIR="$HERE" TMPDIR="$WORK" bash "$HERE/guardtest.sh" 2>&1 | tee "$WORK/guard.log" | tail -3 | grep -q "bad=0"; then echo "  ok   access-control checks"; else fail "access-control checks"; tail -5 "$WORK/guard.log"; fi
 if ROOT="$ROOT" node "$HERE/quota-unit.js" | tail -3 | grep -q "fails= 0"; then echo "  ok   upload-quota rules"; else fail "upload-quota rules"; fi
+if ROOT="$ROOT" node "$HERE/rights-unit.js" | tail -3 | grep -q "rights fails= 0"; then echo "  ok   AI-disclosure rules"; else fail "AI-disclosure rules"; fi
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "PREFLIGHT PASSED - safe to push."; exit 0; else echo "PREFLIGHT FAILED ($FAILS problem(s)) - DO NOT PUSH."; exit 1; fi
