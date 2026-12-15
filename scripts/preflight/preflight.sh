@@ -83,6 +83,7 @@ if ROOT="$ROOT" node "$HERE/rights-unit.js" | tail -3 | grep -q "rights fails= 0
 if ROOT="$ROOT" node "$HERE/playlists-test.js" 2>/dev/null | tail -3 | grep -q "playlists fails= 0"; then echo "  ok   playlists and library"; else fail "playlists and library"; fi
 if ROOT="$ROOT" node "$HERE/account-test.js" 2>/dev/null | tail -3 | grep -q "account fails= 0"; then echo "  ok   password reset, change, profile"; else fail "password reset, change, profile"; fi
 if ROOT="$ROOT" node "$HERE/purchases-test.js" 2>/dev/null | tail -3 | grep -q "purchases fails= 0"; then echo "  ok   albums, prices, purchases, downloads"; else fail "albums, prices, purchases, downloads"; fi
+if ROOT="$ROOT" node "$HERE/reserve-unit.js" 2>/dev/null | tail -1 | grep -q "reserve fails= 0"; then echo "  ok   operating reserve"; else fail "operating reserve"; fi
 if ROOT="$ROOT" node "$HERE/payouts-test.js" 2>/dev/null | tail -3 | grep -q "payouts fails= 0"; then echo "  ok   creator payouts (Stripe Connect)"; else fail "creator payouts (Stripe Connect)"; fi
 if ROOT="$ROOT" node "$HERE/alerts-unit.js" 2>/dev/null | tail -3 | grep -q "alerts fails= 0"; then echo "  ok   operator alerts"; else fail "operator alerts"; fi
 if ROOT="$ROOT" PREFLIGHT_DIR="$HERE" bash "$HERE/payments-guard.sh" 2>&1 | tail -3 | grep -q "payments-guard bad=0"; then echo "  ok   payments never free in production"; else fail "payments never free in production"; fi

@@ -50,3 +50,37 @@ export const PAYOUT = {
   /** Most money that may leave in any rolling 24 hours, whatever the approvals. */
   DAILY_CAP_CENTS: 100000,
 } as const;
+
+/**
+ * Operating reserve: this share of every sale is set aside to keep the site running
+ * (hosting, database, email, domain) even if nobody is watching. It comes out of the platform's
+ * share, never the creator's, and is never paid out to anyone. Refunded sales release it again.
+ */
+export const RESERVE = {
+  RATE: 0.05,
+  /** Aim to hold this many months of running costs before any platform profit is treated as spendable. */
+  TARGET_MONTHS: 6,
+} as const;
+
+export function reserveFor(amountCents: number, platformShareCents: number): number {
+  const r = Math.floor(amountCents * RESERVE.RATE);
+  return Math.max(0, Math.min(r, platformShareCents));
+}
+
+export function reserveSummary(
+  sales: { amountCents: number; platformShareCents: number }[],
+  monthlyCostCents: number
+) {
+  const platformCents = sales.reduce((n, s) => n + s.platformShareCents, 0);
+  const reserveCents = sales.reduce((n, s) => n + reserveFor(s.amountCents, s.platformShareCents), 0);
+  const targetCents = monthlyCostCents * RESERVE.TARGET_MONTHS;
+  return {
+    platformCents,
+    reserveCents,
+    spendableCents: platformCents - reserveCents,
+    monthlyCostCents,
+    targetCents,
+    runwayMonths: monthlyCostCents > 0 ? Math.floor((reserveCents / monthlyCostCents) * 10) / 10 : null,
+    funded: targetCents > 0 && reserveCents >= targetCents,
+  };
+}

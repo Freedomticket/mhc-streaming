@@ -11,6 +11,7 @@ import {
   ERROR_CODES,
   HTTP_STATUS,
   PAYOUT,
+  reserveSummary,
   isValidId,
   alert,
 } from '@mhc/common';
@@ -332,6 +333,14 @@ export function createPayoutRouter(stripe: Stripe | null): Router {
   });
 
   // Admin: refunded sales whose creator share was already paid out (needs a manual clawback decision).
+  // Operating reserve: 5% of every sale is set aside for running costs and is never paid out.
+  router.get('/payouts/reserve', readLimiter, authenticateToken, requireAdminRole, async (_req: AuthRequest, res: Response) => {
+    const buys = await prisma.purchase.findMany({ where: { status: 'paid' }, select: { amountCents: true, platformShareCents: true } });
+    const syncs = await prisma.syncLicense.findMany({ where: { status: 'paid' }, select: { amountCents: true, platformShareCents: true } });
+    const monthly = Math.max(0, parseInt(process.env.RESERVE_MONTHLY_COST_CENTS || '0', 10) || 0);
+    res.json(successResponse(reserveSummary([...buys, ...syncs], monthly)));
+  });
+
   router.get('/payouts/clawbacks', readLimiter, authenticateToken, requireAdminRole, async (_req: AuthRequest, res: Response) => {
     const p = await prisma.purchase.findMany({ where: { status: 'refunded', payoutId: { not: null } }, take: 500 });
     const s = await prisma.syncLicense.findMany({ where: { status: 'refunded', payoutId: { not: null } }, take: 500 });
