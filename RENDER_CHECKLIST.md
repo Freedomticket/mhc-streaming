@@ -34,7 +34,7 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] `STRIPE_SECRET_KEY` (starts `sk_live_`; use `sk_test_` first to practice).
 - [ ] `FRONTEND_URL` = frontend address (Stripe sends buyers back here).
 - [ ] `LICENSE_GOVERNING_LAW` = the state/country named in license contracts.
-- [ ] In Stripe: Developers, Webhooks, Add endpoint. URL = `GATEWAY-ADDRESS/api/payments/webhook`. Events to tick: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`.
+- [ ] In Stripe: Developers, Webhooks, Add endpoint. URL = `GATEWAY-ADDRESS/api/payments/webhook`. Events to tick: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `charge.refunded` (refunds take away a buyer's download).
 - [ ] Copy the endpoint's signing secret (`whsec_...`) into Render as `STRIPE_WEBHOOK_SECRET`.
 - [ ] Safety: if the Stripe key is missing in production, the site now refuses checkout instead of handing out free plans.
 - [ ] Practice run in Stripe test mode: card `4242 4242 4242 4242`, any future date, any CVC. Buy Basic on the home page and see Live in the Stripe dashboard and "Welcome aboard" on the site.
@@ -56,6 +56,8 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] Register with your email, sign in.
 - [ ] Forgot password: you get an email, the link works once, the old link then fails.
 - [ ] Upload one track. Open Browse: it shows up and plays. Add it to a playlist in Library.
+- [ ] Releases page: set the track's price to $1.50, create an album, tick the track, set $4.00, Publish.
+- [ ] With a second account in Stripe test mode, buy the track (card 4242...). It appears under Purchased in Library and Download works. Refund it in Stripe: Download stops working.
 - [ ] Register ISM and NO FM using the emails in `RESERVED_HANDLE_ALLOWED_EMAILS`, then give each their artist profile (admin: `PUT /api/admin/artists/:id/owner`).
 - [ ] Home page pricing: type a company name, press Get Basic, finish a Stripe test payment.
 - [ ] Speed check on the .com address (send me the link).
