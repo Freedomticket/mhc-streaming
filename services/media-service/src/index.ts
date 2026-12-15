@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
 import { checkUploadQuota, getPersonContext } from './quota';
+import { playlistRouter, libraryRouter } from './playlists';
 import {
   authenticateToken,
   optionalAuth,
@@ -33,7 +34,9 @@ app.use(helmet());
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
 }));
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
+app.use('/playlists', playlistRouter);
+app.use('/library', libraryRouter);
 
 // Local upload directory (swap for S3/Backblaze in production)
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/tmp/mhc-uploads';

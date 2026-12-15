@@ -7,3 +7,4 @@ export * from './middleware/guards';
 export * from './rights';
 export * from './reserved';
 export * from './quota';
+export * from './playlists';
