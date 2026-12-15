@@ -92,7 +92,7 @@ export default function UploadPage() {
 
     try {
       await api.uploadFile(
-        '/media/upload',
+        '/api/media/upload',
         file,
         {
           title,

@@ -39,6 +39,9 @@ export default function Header() {
             <Link href="/charter" className="link-inferno text-sm font-semibold">
               Charter
             </Link>
+            <Link href="/library" className="link-inferno text-sm font-semibold">
+              Library
+            </Link>
             <Link href="/dashboard" className="link-inferno text-sm font-semibold">
               Dashboard
             </Link>
