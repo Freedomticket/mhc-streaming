@@ -3,6 +3,7 @@ const path = require('path');
 const ROOT = process.env.ROOT || process.cwd();
 process.env.JWT_SECRET = 'preflight-secret-for-intake-test-0123456789';
 delete process.env.SMTP_HOST;
+process.env.AUDIT_IP_SALT = 'preflight';
 const Module = require('module');
 const req2 = (m) => require(require.resolve(m, { paths: [path.join(ROOT, 'services/auth-service'), path.join(ROOT, 'packages/common'), ROOT] }));
 const jwt = req2('jsonwebtoken'), express = req2('express');
@@ -36,7 +37,8 @@ const server = app.listen(0, async () => {
   const r = await post(good);
   ok('good application accepted', r.s === 201 && r.j.success === true);
   ok('tool and attestation time stored', intakes[0] && intakes[0].toolUsed === 'Suno and a DAW' && intakes[0].rightsAttestedAt instanceof Date);
-  ok('fully AI note shown', (await post({ ...good, creationMethod: 'ai_generated' })).j.notes.some((n) => /sync/i.test(n)));
+  const ai = await post({ ...good, creationMethod: 'ai_generated' }); ok('fully AI note shown', ai.s === 201 && (ai.j.notes || []).some((n) => /sync/i.test(n)));
+  if (ai.s !== 201) console.log('ai response', ai.s, JSON.stringify(ai.j));
   intakes[0].status = 'rejected';
   ok('rejection cannot be washed away', (await post(good)).s === 403);
   intakes[0].status = 'approved';
