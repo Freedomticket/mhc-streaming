@@ -55,3 +55,8 @@ Every application is triaged automatically (`services/auth-service/src/lib/intak
 - Hash/AI illegal-content scanning is not yet wired into uploads (Supreme Law requirement).
 - Login lockout and chat limits are per instance; add a shared store before scaling out.
 - Services remain individually reachable on Render; consider private networking behind the gateway.
+- **Dependency vulnerabilities (open, scheduled cleanup).** `npm audit` reported 60 known issues on 2026-12-12
+  (1 low, 30 moderate, 25 high, 4 critical). Many are in build tooling rather than running code, so this is not an
+  emergency, but it must be cleaned up in a dedicated pass. Rules for that pass: update in small batches, never use
+  `npm audit fix --force` blindly, run `npm run preflight` after EVERY batch, and re-run `npm audit` to confirm the
+  count went down. Re-check this item before any public launch.
