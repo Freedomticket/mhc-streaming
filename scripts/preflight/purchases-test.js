@@ -37,6 +37,9 @@ const { albumRouter } = require(path.join(ROOT, 'services/media-service/dist/alb
 const { catalogRouter } = require(path.join(ROOT, 'services/media-service/dist/catalog'));
 const { ownsTrack } = require(path.join(ROOT, 'services/media-service/dist/entitlements'));
 const pay = require(path.join(ROOT, 'services/payment-service/dist/purchases'));
+const alerts = [];
+req2('@mhc/common').__setAlertTransport(async (to, subject) => { alerts.push(subject); });
+process.env.ALERT_EMAIL_TO = 'ops@example.com';
 const captured = [];
 const fakeStripe = { checkout: { sessions: { create: async (args) => { captured.push(args); return { id: 'cs_test_1', url: 'https://stripe.test/pay' }; } } } };
 
@@ -111,6 +114,7 @@ const s1 = app.listen(0), s2 = app2.listen(0);
   ok('unpaid session ignored', (await pay.handlePurchasePaid(sess({ payment_status: 'unpaid' }))) === 'ignored' && pur.status === 'pending');
   ok('wrong amount rejected', (await pay.handlePurchasePaid(sess({ amount_total: 100 }))) === 'mismatch' && pur.status === 'pending');
   ok('missing metadata ignored', (await pay.handlePurchasePaid(sess({ metadata: {} }))) === 'ignored');
+  ok('mismatch raised an alert', alerts.some((a) => /Possible tampering/.test(a)));
   ok('paid marks purchase', (await pay.handlePurchasePaid(sess())) === 'paid' && pur.status === 'paid' && pur.stripePaymentIntent === 'pi_1');
   ok('replay is harmless', (await pay.handlePurchasePaid(sess())) === 'ignored');
   ok('paid grants download', (await ownsTrack('buyer001', T.track[0])) === true);
@@ -124,6 +128,7 @@ const s1 = app.listen(0), s2 = app2.listen(0);
   await pay.handlePurchaseRefunded({ payment_intent: 'pi_1', refunded: false });
   ok('partial refund keeps access', pur.status === 'paid');
   await pay.handlePurchaseRefunded({ payment_intent: 'pi_1', refunded: true });
+  ok('refund before payout: no alert', !alerts.some((a) => /AFTER the artist was paid/.test(a)));
   ok('full refund removes access', pur.status === 'refunded' && (await ownsTrack('buyer001', T.track[0])) === false);
 
   // album purchase unlocks its tracks
@@ -146,6 +151,7 @@ const s1 = app.listen(0), s2 = app2.listen(0);
   const app3 = express(); app3.use(express.json()); app3.use('/pay', pay.createPurchaseRouter(null));
   const s3 = app3.listen(0);
   r = await call('http://127.0.0.1:' + s3.address().port, 'POST', '/pay/purchase/checkout', 'buyer001', { trackId: 'foreign01' });
+  ok('no-Stripe checkout raised an alert', alerts.some((a) => /Stripe is not configured/.test(a)));
   ok('production without Stripe refuses', r.s === 503 && !T.purchase.some((p) => p.buyerId === 'buyer001' && p.trackId === 'foreign01'));
   console.log('purchases fails=', fails);
   process.exit(fails ? 1 : 0);

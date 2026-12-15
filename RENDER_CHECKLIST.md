@@ -49,6 +49,13 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] Paying out: new sales wait 14 days. To pay everyone who is ready, an ADMIN account calls `POST /api/payments/payouts/run`. To make it automatic, create a Render Cron Job (daily) that runs that call with an admin token; ask me and I will build the script.
 - [ ] If a sale is refunded after it was paid out, `GET /api/payments/payouts/clawbacks` (admin) lists it so you can decide whether to reverse the transfer in Stripe.
 
+## 4c. Alerts (so you hear about trouble)
+- [ ] On the **auth, payment and media** services add `ALERT_EMAIL_TO` = `sovereignsoundpublishing@gmail.com` (a Gmail inbox is fine as the place alerts LAND). The email SENDER is the same SMTP settings from section 3, so use a non-Google sender. When your mhcstreaming.com mailbox exists, set the sender to something like alerts@mhcstreaming.com.
+- [ ] Test: in the payment service logs, any line starting with `[ALERT]` also arrives by email, at most once an hour per kind of problem.
+- [ ] Render: Account Settings, Notifications, switch on email for failed deploys and services going down. Install the Render phone app and sign in for push alerts.
+- [ ] Free uptime monitor (UptimeRobot or Better Stack): check `GATEWAY-ADDRESS/health` every 1 minute, alert to the same inbox and your phone.
+- [ ] You will be emailed for: failed payout, payment amount mismatch, Stripe webhook failure, refund after an artist was paid, Stripe not configured when someone tries to pay, locked accounts, signup spikes, uncaught crashes, and uploads going to temporary storage.
+
 ## 5. Media service (uploads): important
 - [ ] Open the service, **Disks**, Add Disk: name `uploads`, mount path `/var/data`, size 10 GB to start (can grow, cannot shrink).
 - [ ] Environment: `UPLOAD_DIR` = `/var/data/uploads`.

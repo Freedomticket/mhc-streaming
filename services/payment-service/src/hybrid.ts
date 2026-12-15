@@ -18,6 +18,7 @@ import {
   splitSyncRevenue,
   buildLicenseClauses,
   allowedSyncScopes,
+  alert,
 } from '@mhc/common';
 
 /**
@@ -30,7 +31,7 @@ export function createHybridRouter(stripe: Stripe | null): Router {
   const devMode = !stripe && process.env.NODE_ENV !== 'production';
 
   const unavailable = (res: Response) =>
-    res.status(503).json(
+    (void alert('payments_not_configured', 'A customer tried to pay but Stripe is not configured', { path: 'production-house or sync' }), res).status(503).json(
       errorResponse({ code: ERROR_CODES.PAYMENT_FAILED, message: 'Payments are not configured' })
     );
 

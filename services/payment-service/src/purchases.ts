@@ -11,6 +11,7 @@ import {
   HTTP_STATUS,
   splitDirectSale,
   isValidId,
+  alert,
 } from '@mhc/common';
 
 /**
@@ -43,6 +44,7 @@ export function createPurchaseRouter(stripe: Stripe | null): Router {
       const { trackId, albumId } = req.body ?? {};
       if ((trackId === undefined) === (albumId === undefined)) return bad(res, 'Send either trackId or albumId.');
       if (!stripe && !devMode) {
+        void alert('payments_not_configured', 'A customer tried to buy but Stripe is not configured', { path: 'purchase/checkout' });
         return res.status(503).json(errorResponse({ code: ERROR_CODES.PAYMENT_FAILED, message: 'Payments are not configured' }));
       }
 
@@ -124,6 +126,7 @@ export async function handlePurchasePaid(session: Stripe.Checkout.Session): Prom
   if (session.payment_status !== 'paid') return 'ignored';
   if (session.amount_total !== p.amountCents || (session.currency ?? 'usd') !== p.currency) {
     console.error('Purchase amount mismatch', purchaseId, session.amount_total, p.amountCents);
+    void alert('payment_mismatch', 'A payment amount did not match the price. Possible tampering. The sale was NOT granted.', { purchaseId, expectedCents: p.amountCents, receivedCents: session.amount_total ?? 'none', sessionId: session.id });
     return 'mismatch';
   }
   const pi = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null;
@@ -138,5 +141,10 @@ export async function handlePurchasePaid(session: Stripe.Checkout.Session): Prom
 export async function handlePurchaseRefunded(charge: Stripe.Charge): Promise<void> {
   const pi = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
   if (!pi || !charge.refunded) return;
+  const hit = await prisma.purchase.findMany({ where: { stripePaymentIntent: pi, status: 'paid' } });
   await prisma.purchase.updateMany({ where: { stripePaymentIntent: pi, status: 'paid' }, data: { status: 'refunded' } });
+  const paidOut = hit.filter((h: any) => h.payoutId);
+  if (paidOut.length) {
+    void alert('refund_after_payout', 'A sale was refunded AFTER the artist was paid. Decide whether to reverse the transfer.', { purchaseId: paidOut[0].id, creatorId: paidOut[0].creatorId, creatorShareCents: paidOut[0].creatorShareCents });
+  }
 }

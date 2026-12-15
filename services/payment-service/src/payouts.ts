@@ -12,6 +12,7 @@ import {
   HTTP_STATUS,
   PAYOUT,
   isValidId,
+  alert,
 } from '@mhc/common';
 
 /**
@@ -93,6 +94,7 @@ export async function executePayout(stripe: Stripe, userId: string, actorId: str
     await release();
     await prisma.payout.update({ where: { id: payout.id }, data: { status: 'failed', failureReason: 'items changed during claim (another run or a refund)' } });
     await audit(actorId, 'payout.claim_conflict', 'payout', payout.id, { userId });
+    void alert('payout_failed', 'A payout was cancelled because items changed while it was being claimed', { payoutId: payout.id, userId });
     return { status: 'failed', reason: 'items changed during claim', payoutId: payout.id };
   }
   await audit(actorId, 'payout.claimed', 'payout', payout.id, { userId, amountCents: bal.availableCents, items: bal.eligible.length });
@@ -116,6 +118,7 @@ export async function executePayout(stripe: Stripe, userId: string, actorId: str
     const reason = String(e?.message || 'transfer failed').slice(0, 300);
     await prisma.payout.update({ where: { id: payout.id }, data: { status: 'failed', failureReason: reason } });
     await audit(actorId, 'payout.failed', 'payout', payout.id, { userId, reason });
+    void alert('payout_failed', 'A payout to an artist FAILED. Nothing was sent; it will retry on the next run.', { payoutId: payout.id, userId, amountCents: bal.availableCents, reason });
     return { status: 'failed', reason, payoutId: payout.id };
   }
 }

@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import Stripe from 'stripe';
+import { alert, installCrashAlerts } from '@mhc/common';
 import { createPayoutRouter, handleAccountUpdated } from './payouts';
 import { createPurchaseRouter, handlePurchasePaid, handlePurchaseRefunded } from './purchases';
 import { prisma } from '@mhc/database';
@@ -102,6 +103,7 @@ app.post('/api/payments/subscribe', authenticateToken, async (req: AuthRequest, 
     
     // Never hand out a plan without real payment in production
     if (!stripe && process.env.NODE_ENV === 'production') {
+      void alert('payments_not_configured', 'A customer tried to subscribe but Stripe is not configured', { path: 'subscribe' });
       return res.status(503).json(
         errorResponse({ code: ERROR_CODES.PAYMENT_FAILED, message: 'Payments are not configured' })
       );
@@ -292,6 +294,7 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
     res.json({ received: true });
   } catch (error: any) {
     console.error('Webhook error:', error);
+    void alert('webhook_failed', 'A Stripe webhook failed. If this is not a bad signature from a stranger, money may not have been recorded.', { error: error.message });
     res.status(400).send(`Webhook Error: ${error.message}`);
   }
 });
@@ -337,6 +340,8 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
     });
   }
 }
+
+installCrashAlerts('payment-service');
 
 app.listen(PORT, () => {
   console.log(`💳 Payment service running on port ${PORT}`);

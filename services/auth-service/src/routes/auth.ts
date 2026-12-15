@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
-import { registerSchema, loginSchema, successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, isReservedHandle, canUseReservedHandle, personKeyFromEmail, isDisposableEmail, MAX_ACCOUNTS_PER_PERSON } from '@mhc/common';
+import { alert, registerSchema, loginSchema, successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, isReservedHandle, canUseReservedHandle, personKeyFromEmail, isDisposableEmail, MAX_ACCOUNTS_PER_PERSON } from '@mhc/common';
 import { hashPassword, comparePassword } from '../utils/password';
 import { generateTokens, verifyRefreshToken, verifyAccessToken } from '../utils/jwt';
 
@@ -39,12 +39,24 @@ function isLocked(key: string): boolean {
 function recordFailure(key: string) {
   const f = failedLogins.get(key);
   if (!f || Date.now() - f.first > LOCK_MS) failedLogins.set(key, { count: 1, first: Date.now() });
-  else f.count++;
+  else {
+    f.count++;
+    if (f.count === FAIL_LIMIT) void alert('login_lockout', 'An account was locked after repeated failed logins (possible password guessing)', { windowMinutes: LOCK_MS / 60000 });
+  }
   if (failedLogins.size > 50000) failedLogins.clear(); // bound memory under attack
 }
 
 // A real bcrypt hash of a random string: compared when the account doesn't exist so
 // response time doesn't reveal which emails are registered.
+// Signup spike: far more new accounts in one hour than normal usually means bots.
+const SIGNUP_SPIKE = 40;
+const recentSignups: number[] = [];
+export function noteSignup(now: number = Date.now()): void {
+  recentSignups.push(now);
+  while (recentSignups.length && now - recentSignups[0] > 60 * 60 * 1000) recentSignups.shift();
+  if (recentSignups.length === SIGNUP_SPIKE) void alert('signup_spike', 'Unusually many new accounts in the last hour (possible bot signups)', { count: recentSignups.length });
+}
+
 const DUMMY_HASH_PROMISE: Promise<string> = hashPassword(require('crypto').randomBytes(16).toString('hex'));
 
 const generalLimiter = rateLimit({
@@ -173,6 +185,7 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
       role: user.role,
     });
     
+    noteSignup();
     res.status(HTTP_STATUS.CREATED).json(
       successResponse({
         user,

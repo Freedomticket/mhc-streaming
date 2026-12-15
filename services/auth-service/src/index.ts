@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import path from 'path';
+import { installCrashAlerts } from '@mhc/common';
 import authRoutes from './routes/auth';
 import accountRoutes from './routes/account';
 import foundersRoutes from './routes/founders';
@@ -46,6 +47,8 @@ app.use('/api/intake', intakeRoutes);
 
 // Error handler
 app.use(errorHandler);
+
+installCrashAlerts('auth-service');
 
 app.listen(PORT, () => {
   console.log(`🔐 Auth service running on port ${PORT}`);

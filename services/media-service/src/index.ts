@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
 import { checkUploadQuota, getPersonContext } from './quota';
+import { alert, installCrashAlerts } from '@mhc/common';
 import { catalogRouter } from './catalog';
 import { albumRouter } from './albums';
 import { ownsTrack } from './entitlements';
@@ -47,6 +48,7 @@ app.use('/albums', albumRouter);
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/tmp/mhc-uploads';
 if (process.env.NODE_ENV === 'production' && UPLOAD_DIR.startsWith('/tmp')) {
   console.warn('[media] WARNING: UPLOAD_DIR is in /tmp, so uploaded files are deleted on every redeploy. Attach a Render disk and set UPLOAD_DIR to its path.');
+  void alert('upload_dir_ephemeral', 'Uploads are being saved to temporary storage and WILL be lost on the next deploy. Attach a Render disk and set UPLOAD_DIR.', { uploadDir: UPLOAD_DIR });
 }
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -555,6 +557,8 @@ app.use((err: any, _req: Request, res: Response, _next: express.NextFunction) =>
   console.error('[media-service] unhandled error', err);
   return res.status(500).json({ error: 'Internal server error' });
 });
+
+installCrashAlerts('media-service');
 
 app.listen(PORT, () => {
   console.log(`[media-service] running on port ${PORT}`);

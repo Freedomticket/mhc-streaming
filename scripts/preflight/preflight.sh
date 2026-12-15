@@ -84,6 +84,7 @@ if ROOT="$ROOT" node "$HERE/playlists-test.js" 2>/dev/null | tail -3 | grep -q "
 if ROOT="$ROOT" node "$HERE/account-test.js" 2>/dev/null | tail -3 | grep -q "account fails= 0"; then echo "  ok   password reset, change, profile"; else fail "password reset, change, profile"; fi
 if ROOT="$ROOT" node "$HERE/purchases-test.js" 2>/dev/null | tail -3 | grep -q "purchases fails= 0"; then echo "  ok   albums, prices, purchases, downloads"; else fail "albums, prices, purchases, downloads"; fi
 if ROOT="$ROOT" node "$HERE/payouts-test.js" 2>/dev/null | tail -3 | grep -q "payouts fails= 0"; then echo "  ok   creator payouts (Stripe Connect)"; else fail "creator payouts (Stripe Connect)"; fi
+if ROOT="$ROOT" node "$HERE/alerts-unit.js" 2>/dev/null | tail -3 | grep -q "alerts fails= 0"; then echo "  ok   operator alerts"; else fail "operator alerts"; fi
 if ROOT="$ROOT" PREFLIGHT_DIR="$HERE" bash "$HERE/payments-guard.sh" 2>&1 | tail -3 | grep -q "payments-guard bad=0"; then echo "  ok   payments never free in production"; else fail "payments never free in production"; fi
 
 echo "== 5. Gateway forwards every mount (GET + POST bodies) and frontend calls match real routes"

@@ -28,6 +28,9 @@ const req2 = (m) => require(require.resolve(m, { paths: [path.join(ROOT, 'servic
 const express = req2('express'), jwt = req2('jsonwebtoken');
 const po = require(path.join(ROOT, 'services/payment-service/dist/payouts'));
 
+const alerts = [];
+req2('@mhc/common').__setAlertTransport(async (to, subject) => { alerts.push(subject); });
+process.env.ALERT_EMAIL_TO = 'ops@example.com';
 const calls = { accountsCreate: [], links: [], transfers: [] };
 let payoutsEnabled = false, failTransfer = false;
 const fakeStripe = {
@@ -84,6 +87,7 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   r = await call('POST', '/p/payouts/run', ['adm1', 'ADMIN'], {});
   ok('failed transfer reported', r.j.data.results.artist01.status === 'failed');
   ok('failed transfer releases the items', T.purchase.every((p) => p.payoutId === null) && T.syncLicense[0].payoutId === null);
+  ok('failed payout raised an alert', alerts.some((a) => /payout to an artist FAILED/.test(a)));
   ok('failed payout recorded', T.payout.length === 1 && T.payout[0].status === 'failed');
   failTransfer = false;
   // two runs at the same moment must pay once
