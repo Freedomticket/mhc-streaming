@@ -28,13 +28,15 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// NOTE: no body parsers here. A proxy must pass the raw body through; parsing it
+// first consumes the stream and every proxied POST/PUT/PATCH would hang.
 
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  max: 3000, // per IP; audio range requests and page loads add up quickly
+  standardHeaders: true,
+  legacyHeaders: false,
   message: 'Too many requests from this IP, please try again later.',
 });
 
@@ -164,6 +166,24 @@ app.use(
     },
   })
 );
+
+// Founders and intake live in the auth service
+for (const mount of ['/api/founders', '/api/intake']) {
+  app.use(
+    mount,
+    createProxyMiddleware({
+      target: AUTH_SERVICE_URL,
+      changeOrigin: true,
+      onError: (err, req, res) => {
+        console.error('Auth service proxy error:', err);
+        res.status(503).json({
+          success: false,
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'Auth service is currently unavailable' },
+        });
+      },
+    })
+  );
+}
 
 // 404 handler
 app.use((req, res) => {

@@ -5,7 +5,7 @@
  * Route: /founders
  *
  * 30 spots. Permanent 50% discount. Inferno or Paradiso.
- * POSTs to /api/v1/founders/apply on the auth-service.
+ * POSTs to /api/founders/apply on the auth-service.
  */
 
 import { useState, useEffect } from 'react'
@@ -14,7 +14,7 @@ import Link from 'next/link'
 type Realm = 'inferno' | 'paradiso'
 type FormState = 'idle' | 'submitting' | 'success' | 'full' | 'duplicate' | 'error'
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://mhc-auth-service.onrender.com'
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
 
 export default function FoundersPage() {
   const [spots, setSpots] = useState<number | null>(null)
@@ -35,7 +35,7 @@ export default function FoundersPage() {
 
   // Check spots on load
   useEffect(() => {
-    fetch(`${API_BASE}/api/v1/founders/status`)
+    fetch(`${API_BASE}/api/founders/status`)
       .then(r => r.json())
       .then(d => {
         if (d.success) {
@@ -57,7 +57,7 @@ export default function FoundersPage() {
     setErrorMsg('')
 
     try {
-      const res = await fetch(`${API_BASE}/api/v1/founders/apply`, {
+      const res = await fetch(`${API_BASE}/api/founders/apply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, realm }),

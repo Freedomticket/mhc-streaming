@@ -6,6 +6,8 @@
 #   2. the auth-service build command from render.yaml
 #   3. every service starts and answers /health with 200 (database stubbed)
 #   4. access-control checks (login/role/ownership), upload-quota rules
+#   5. gateway forwards GET/POST to every mount; frontend calls match real routes
+#   6. frontend clean build + start + page statuses
 # Any failure exits non-zero. Do not push until it prints PREFLIGHT PASSED.
 #
 # In a sandbox where Prisma engines cannot be downloaded, set PREFLIGHT_FAKE_ENGINE=1.
@@ -79,6 +81,25 @@ if ROOT="$ROOT" PREFLIGHT_DIR="$HERE" TMPDIR="$WORK" bash "$HERE/guardtest.sh" 2
 if ROOT="$ROOT" node "$HERE/quota-unit.js" | tail -3 | grep -q "fails= 0"; then echo "  ok   upload-quota rules"; else fail "upload-quota rules"; fi
 if ROOT="$ROOT" node "$HERE/rights-unit.js" | tail -3 | grep -q "rights fails= 0"; then echo "  ok   AI-disclosure rules"; else fail "AI-disclosure rules"; fi
 if ROOT="$ROOT" node "$HERE/playlists-test.js" 2>/dev/null | tail -3 | grep -q "playlists fails= 0"; then echo "  ok   playlists and library"; else fail "playlists and library"; fi
+
+echo "== 5. Gateway forwards every mount (GET + POST bodies) and frontend calls match real routes"
+if (cd "$ROOT/services/api-gateway" && npm run build) > "$WORK/build-gateway.log" 2>&1; then
+  if ROOT="$ROOT" node "$HERE/gateway-test.js" 2>/dev/null | tail -2 | grep -q "gateway checks= [0-9]* fails= 0"; then echo "  ok   gateway proxies"; else fail "gateway proxies (a POST through the gateway failed or hung)"; fi
+else fail "build api-gateway"; grep -n "error TS" "$WORK/build-gateway.log" | head -3 | cut -c1-200; fi
+if ROOT="$ROOT" node "$HERE/contract-check.js" > "$WORK/contract.log" 2>&1; then echo "  ok   frontend-to-gateway contract"; else fail "frontend-to-gateway contract"; grep FAIL "$WORK/contract.log" | head -8; fi
+
+echo "== 6. Frontend: clean build, start, pages answer"
+if (cd "$ROOT/frontend" && npm install --include=dev --no-audit --no-fund && npm run build) > "$WORK/build-frontend.log" 2>&1; then
+  echo "  ok   frontend build"
+  (cd "$ROOT/frontend" && PORT=10699 timeout 40 npx next start -p 10699 > "$WORK/start-frontend.log" 2>&1 &)
+  sleep 6
+  bad=""
+  for pth in / /login /register /library /upload /founders /artists /ism /browse /playlists/abcdefgh1; do
+    code=000; for i in 1 2 3 4 5; do code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:10699$pth"); [ "$code" = "200" ] && break; sleep 1; done
+    [ "$code" = "200" ] || bad="$bad $pth($code)"
+  done
+  if [ -z "$bad" ]; then echo "  ok   frontend pages"; else fail "frontend pages:$bad"; fi
+else fail "frontend build"; grep -n "Error\|error" "$WORK/build-frontend.log" | head -6 | cut -c1-200; fi
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "PREFLIGHT PASSED - safe to push."; exit 0; else echo "PREFLIGHT FAILED ($FAILS problem(s)) - DO NOT PUSH."; exit 1; fi

@@ -28,7 +28,7 @@ export default function LiveStreamPage({ params }: { params: { id: string } }) {
   const fetchStream = async () => {
     try {
       setLoading(true)
-      const { data } = await api.get(`/streams/${params.id}`)
+      const { data } = await api.get(`/api/streams/${params.id}`)
       setStream(data.stream)
     } catch (err: any) {
       setError('Livestream not found or unavailable')
