@@ -7,6 +7,7 @@ import { api } from '@/src/lib/api'
 import { TrackRow, TrackItem } from '../../components/TrackRow'
 import { BuyButton } from '../../components/BuyButton'
 import { SupportPanel } from '../../components/SupportPanel'
+import { ReportButton } from '../../components/ReportButton'
 import { FEES_SHORT } from '@/src/lib/fees'
 import { downloadTrack } from '@/src/lib/download'
 
@@ -87,6 +88,8 @@ export default function TrackPage() {
         )}
 
         {track.creatorId && <SupportPanel artistId={track.creatorId} artistName={track.creator} />}
+
+        <ReportButton trackId={track.id} />
 
         {track.syncLicensing && (
           <section className="card-inferno mt-10">

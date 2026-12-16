@@ -1411,3 +1411,39 @@ model SafetyIncident {
   @@index([userId])
   @@index([sha256])
 }
+
+// ── Reports about tracks: reports are information for a person, never a vote and never automatic ──
+model ReportCase {
+  id               String    @id @default(cuid())
+  trackId          String
+  creatorId        String
+  openKey          String?   @unique // equals trackId while the case is open, so one open case per track
+  status           String    @default("open") // open | dismissed | dismissed_abusive | removed | restored
+  urgent           Boolean   @default(false)
+  ruleCode         String? // the written rule a removal cites: hate_content | harassment
+  decisionNote     String?
+  decidedBy        String?
+  decidedAt        DateTime?
+  trackStatusBefore String?
+  appealText       String?
+  appealAt         DateTime?
+  appealDecision   String? // restore | uphold
+  appealNote       String?
+  appealDecidedBy  String?
+  createdAt        DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([creatorId])
+}
+
+model ReportEntry {
+  id         String   @id @default(cuid())
+  caseId     String
+  reporterId String
+  reason     String // hate | harassment | illegal | other
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@unique([caseId, reporterId])
+  @@index([reporterId])
+}

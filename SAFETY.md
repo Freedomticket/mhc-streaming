@@ -35,3 +35,12 @@ Add a file's SHA-256 in the safety page with a reason. It also finds and takes d
 ## Legal points to confirm with a lawyer (not legal advice)
 - In the US, a platform that discovers child sexual abuse material has reporting and preservation duties (reporting to NCMEC's CyberTipline, keeping the material for a set period, and not copying or sharing it). That is why files are quarantined and preserved, not deleted.
 - Confirm the exact steps, who must file, and the retention period for your situation.
+
+## Reports about hateful content and harassment (built)
+- Every track page has a "Report this track" link (sign-in required, 10 reports a day per person).
+- All reports on a track become ONE case. A report never hides or removes anything. One report and a thousand get the same review, and the list is ordered by urgency and age, never by count.
+- A burst of many reports within an hour shows a "possible pile-on" warning to the reviewer, and the reviewer can see if a reporter has past reports marked abusive. Neither is a reason to remove anything.
+- Reviewers decide at `/admin/reports`: dismiss, dismiss as abusive reporting, or remove. Removal needs a written rule (hateful content, or harassment including organized pile-ons) and a written note.
+- Creators see the rule cited at `/appeals` and can write to a reviewer. A reviewer can restore the track or uphold the removal, with a note.
+- Reports marked "illegal" are urgent and email you, but still hide nothing by themselves.
+- Every decision is in the audit log.

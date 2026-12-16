@@ -13,6 +13,7 @@ import { alert, installCrashAlerts } from '@mhc/common';
 import { catalogRouter } from './catalog';
 import { albumRouter } from './albums';
 import { createSafetyRouter, scanUploadedFile } from './safety';
+import { createReportsRouter } from './reports';
 import { ownsTrack } from './entitlements';
 import { playlistRouter, libraryRouter } from './playlists';
 import {
@@ -45,6 +46,7 @@ app.use('/library', libraryRouter);
 app.use('/tracks', catalogRouter);
 app.use('/albums', albumRouter);
 app.use('/', createSafetyRouter(process.env.UPLOAD_DIR || '/tmp/mhc-uploads'));
+app.use('/', createReportsRouter());
 
 // Local upload directory (swap for S3/Backblaze in production)
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/tmp/mhc-uploads';

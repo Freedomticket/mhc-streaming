@@ -74,11 +74,17 @@ router.post('/:id/resolve', async (req: Request, res: Response) => {
     const { id } = req.params;
     const { action, notes } = req.body;
 
-    if (!action || !['dismiss', 'takedown', 'warn', 'ban'].includes(action)) {
+    if (typeof notes !== 'string' || !notes.trim()) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json(
+        errorResponse({ code: ERROR_CODES.VALIDATION_ERROR, message: 'Write a note explaining the decision.' })
+      );
+    }
+
+    if (!action || !['dismiss', 'takedown'].includes(action)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json(
         errorResponse({
           code: ERROR_CODES.VALIDATION_ERROR,
-          message: 'Invalid action. Must be: dismiss, takedown, warn, or ban',
+          message: 'Invalid action. Must be: dismiss or takedown. Track reports are handled in the safety review with a written rule, a note and an appeal.',
         })
       );
     }
