@@ -8,7 +8,8 @@ These are house rules. They apply to every decision and every future feature.
 4. **No automatic punishment.** Software can flag and hold. Only a named person can remove content or end an account, and every action cites the specific rule and is written to the audit log.
 5. **Reports never hide content on their own.** Hiding on report would let a mob silence an artist. Reports go to a person's queue. The only exception is the illegal-content hash match above, which freezes the account (not a ban) until a person reviews it.
 6. **Always an appeal.** The creator is told which written rule was cited (except where saying so would help an offender), can reply, and a person reads it.
-7. **Legal limits.** We follow the law and our payment processor's rules, which can require action we do not control. A lawyer should confirm how these house rules fit with those duties.
+7. **Organized pile-ons are prohibited.** Cancel-culture campaigns are handled under the same house rule as hateful content and harassment. That means coordinated harassment of an artist, brigading, organized false mass-reporting, threats, and publishing someone's private details. The rule covers behavior, not opinions, and applies the same way to everyone whatever their views. Honest criticism, reviews and disagreement stay allowed. A person reviews every case, and the same appeal path applies.
+8. **Legal limits.** We follow the law and our payment processor's rules, which can require action we do not control. A lawyer should confirm how these house rules fit with those duties.
 
 ## What the site does by itself
 1. Every uploaded file is fingerprinted (SHA-256) before anything else happens to it.
