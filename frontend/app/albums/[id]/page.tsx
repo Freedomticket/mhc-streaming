@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { FEES_SHORT } from '@/src/lib/fees'
 import { TrackRow, TrackItem } from '../../components/TrackRow'
 import { BuyButton } from '../../components/BuyButton'
 import { downloadTrack } from '@/src/lib/download'
@@ -56,7 +57,7 @@ export default function AlbumPage() {
               </div>
             ) : (
               <div>
-                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the album to download every track (the artist keeps 80%).</p>
+                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the album to download every track. {FEES_SHORT}</p>
                 <BuyButton albumId={album.id} priceCents={album.priceCents} label="Buy album" onBought={loadOwned} />
               </div>
             )}

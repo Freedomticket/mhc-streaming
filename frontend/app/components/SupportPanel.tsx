@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/src/lib/api'
 import { dollars } from './BuyButton'
+import { FEES_SHORT } from '@/src/lib/fees'
 
 interface Terms { canReceive: boolean; minTipCents: number; tiersCents: number[]; supporters: number }
 
@@ -38,7 +39,7 @@ export function SupportPanel({ artistId, artistName }: { artistId: string; artis
     <section className="card-inferno mt-10">
       <h2 className="text-xl font-display text-white mb-2">Support {artistName || 'this artist'}</h2>
       <p className="text-gray-300 text-sm mb-4">
-        Streaming is free. Your support goes straight to the artist: after payment-processing costs they keep at least 75%, and usually more than 80%, of every payment.
+        Streaming is free. Your support goes straight to the artist. {FEES_SHORT}
         {terms.supporters > 0 ? ` ${terms.supporters} ${terms.supporters === 1 ? 'person supports' : 'people support'} them monthly.` : ''}
       </p>
       <p className="text-xs text-gray-500 tracking-widest mb-2">GIVE A TIP</p>

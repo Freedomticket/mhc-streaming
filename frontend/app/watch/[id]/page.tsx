@@ -7,6 +7,7 @@ import { api } from '@/src/lib/api'
 import { TrackRow, TrackItem } from '../../components/TrackRow'
 import { BuyButton } from '../../components/BuyButton'
 import { SupportPanel } from '../../components/SupportPanel'
+import { FEES_SHORT } from '@/src/lib/fees'
 import { downloadTrack } from '@/src/lib/download'
 
 interface TrackDetail extends TrackItem { syncLicensing: boolean; priceCents: number | null; creatorId?: string }
@@ -78,7 +79,7 @@ export default function TrackPage() {
               </div>
             ) : (
               <div>
-                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the track to download it and support the artist (after payment-processing costs the artist keeps at least 70%, and 80% on most sales).</p>
+                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the track to download it and support the artist. {FEES_SHORT}</p>
                 <BuyButton trackId={id} priceCents={track.priceCents as number} label="Buy to download" onBought={checkOwned} />
               </div>
             )}

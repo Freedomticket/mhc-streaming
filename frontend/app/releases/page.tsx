@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { FEES_SHORT } from '@/src/lib/fees'
 import { dollars } from '../components/BuyButton'
 
 interface MyTrack { id: string; title: string; status: string; priceCents: number | null }
@@ -84,7 +85,7 @@ export default function ReleasesPage() {
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <div style={{ maxWidth: '760px', margin: '0 auto', padding: '48px 24px' }}>
         <h1 style={{ fontFamily: "'Cinzel Variable', serif", fontSize: '28px', letterSpacing: '3px', color: '#fff' }}>Your Releases</h1>
-        <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Streaming is always free. Set a price to let fans buy and download. You keep 80% of every sale.</p>
+        <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Streaming is always free. Set a price to let fans buy and download. {FEES_SHORT} See <Link href="/fees" style={{ color: '#c9a84c' }}>how payments are split</Link>.</p>
         {loading && <p style={{ color: '#555', marginTop: '20px' }}>Loading...</p>}
         {needsLogin && <p style={{ color: '#888', marginTop: '20px' }}>Please <Link href="/login" style={{ color: '#c9a84c' }}>sign in</Link>.</p>}
         {error && <div style={{ background: '#1a0500', border: '1px solid #c0392b44', color: '#c0392b', padding: '12px 16px', fontSize: '12px', marginTop: '20px' }}>{error}</div>}
