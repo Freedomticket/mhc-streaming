@@ -83,6 +83,7 @@ if ROOT="$ROOT" node "$HERE/rights-unit.js" | tail -3 | grep -q "rights fails= 0
 if ROOT="$ROOT" node "$HERE/playlists-test.js" 2>/dev/null | tail -3 | grep -q "playlists fails= 0"; then echo "  ok   playlists and library"; else fail "playlists and library"; fi
 if ROOT="$ROOT" node "$HERE/account-test.js" 2>/dev/null | tail -3 | grep -q "account fails= 0"; then echo "  ok   password reset, change, profile"; else fail "password reset, change, profile"; fi
 if ROOT="$ROOT" node "$HERE/purchases-test.js" 2>/dev/null | tail -3 | grep -q "purchases fails= 0"; then echo "  ok   albums, prices, purchases, downloads"; else fail "albums, prices, purchases, downloads"; fi
+if ROOT="$ROOT" node "$HERE/safety-test.js" 2>/dev/null | tail -1 | grep -q "safety fails= 0"; then echo "  ok   illegal-content safety"; else fail "illegal-content safety"; fi
 if ROOT="$ROOT" node "$HERE/margin-unit.js" 2>/dev/null | tail -1 | grep -q "fails= 0"; then echo "  ok   margin floor on every payment"; else fail "margin floor on every payment"; fi
 if ROOT="$ROOT" node "$HERE/support-test.js" 2>/dev/null | tail -1 | grep -q "support fails= 0"; then echo "  ok   tips and artist subscriptions"; else fail "tips and artist subscriptions"; fi
 if ROOT="$ROOT" node "$HERE/intake-test.js" 2>/dev/null | tail -1 | grep -q "intake fails= 0"; then echo "  ok   creator application"; else fail "creator application"; fi
@@ -103,7 +104,7 @@ if (cd "$ROOT/frontend" && npm install --include=dev --no-audit --no-fund && npm
   (cd "$ROOT/frontend" && PORT=10699 timeout 40 npx next start -p 10699 > "$WORK/start-frontend.log" 2>&1 &)
   sleep 6
   bad=""
-  for pth in / /login /register /library /upload /founders /artists /ism /browse /albums /releases /payouts /apply /fees /support/success /support/cancel /admin/payouts /forgot-password /reset-password /verify-email /purchases/success /albums/abcdefgh1 /watch/abcdefgh1 /playlists/abcdefgh1; do
+  for pth in / /login /register /library /upload /founders /artists /ism /browse /albums /releases /payouts /admin/safety /account-review /apply /fees /support/success /support/cancel /admin/payouts /forgot-password /reset-password /verify-email /purchases/success /albums/abcdefgh1 /watch/abcdefgh1 /playlists/abcdefgh1; do
     code=000; for i in 1 2 3 4 5; do code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:10699$pth"); [ "$code" = "200" ] && break; sleep 1; done
     [ "$code" = "200" ] || bad="$bad $pth($code)"
   done

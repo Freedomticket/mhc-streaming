@@ -137,6 +137,7 @@ model User {
   @@index([email])
   @@index([username])
   @@index([personKey])
+  safetyHold Boolean @default(false) // frozen pending a safety review: no uploads, no payouts
   @@index([personGroup])
 }
 
@@ -1107,7 +1108,9 @@ model Track {
   @@index([status])
   @@index([aiStatus])
   @@index([syncLicensing])
+  contentSha256 String? // SHA-256 of the uploaded file, matched against known-illegal hashes
   @@index([proStatus])
+  @@index([contentSha256])
 }
 
 // ── Production house library access ───────────────────────────────────────────
@@ -1382,4 +1385,29 @@ model FanSubscription {
 
   @@index([fanId, status])
   @@index([artistId, status])
+}
+
+// ── Illegal-content safety: one row per incident, reviewed by a person ──
+model SafetyIncident {
+  id             String    @id @default(cuid())
+  kind           String // hash_match | hash_added_takedown
+  status         String    @default("open") // open | reported | cleared
+  userId         String
+  trackId        String?
+  sha256         String
+  originalName   String?
+  mimeType       String?
+  sizeBytes      Int?
+  quarantined    Boolean   @default(false)
+  reportRef      String? // reference of the report an admin filed with the authorities
+  note           String?
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  appealText     String? // the creator's own words, reviewed by a person
+  appealAt       DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([sha256])
 }

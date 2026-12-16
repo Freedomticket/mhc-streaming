@@ -12,6 +12,7 @@ import { checkUploadQuota, getPersonContext } from './quota';
 import { alert, installCrashAlerts } from '@mhc/common';
 import { catalogRouter } from './catalog';
 import { albumRouter } from './albums';
+import { createSafetyRouter, scanUploadedFile } from './safety';
 import { ownsTrack } from './entitlements';
 import { playlistRouter, libraryRouter } from './playlists';
 import {
@@ -43,6 +44,7 @@ app.use('/playlists', playlistRouter);
 app.use('/library', libraryRouter);
 app.use('/tracks', catalogRouter);
 app.use('/albums', albumRouter);
+app.use('/', createSafetyRouter(process.env.UPLOAD_DIR || '/tmp/mhc-uploads'));
 
 // Local upload directory (swap for S3/Backblaze in production)
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/tmp/mhc-uploads';
@@ -91,8 +93,11 @@ async function requireOnboarded(req: AuthRequest, res: Response, next: express.N
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.userId },
-      select: { uploadApproved: true, role: true },
+      select: { uploadApproved: true, role: true, safetyHold: true },
     });
+    if (user?.safetyHold) {
+      return res.status(403).json({ error: 'Your account is under review. Please contact support.', code: 'ACCOUNT_UNDER_REVIEW' });
+    }
     if (user && (user.uploadApproved || user.role === 'ADMIN')) return next();
     return res.status(403).json({
       error: 'Your artist application has not been approved yet.',
@@ -175,6 +180,12 @@ app.post('/upload', uploadAttemptLimiter, authenticateToken, requireOnboarded, u
     }
     const userId = req.user!.userId;
 
+    // Illegal-content check comes first, before the file is looked at in any other way.
+    const scan = await scanUploadedFile(file, userId, UPLOAD_DIR);
+    if (scan.blocked) {
+      return res.status(422).json({ error: 'This file cannot be accepted. Your account is under review.', code: 'FILE_REJECTED' });
+    }
+
     const rights = validateUploadRights(req.body);
     if (!rights.ok) {
       discardUpload(file);
@@ -211,6 +222,7 @@ app.post('/upload', uploadAttemptLimiter, authenticateToken, requireOnboarded, u
           isrc,
           iswc: req.body.iswc ? String(req.body.iswc).slice(0, 32) : null,
           fileId,
+          contentSha256: scan.sha256,
           status: 'pending',
           proStatus: r.proStatus,
           aiStatus: r.aiStatus,

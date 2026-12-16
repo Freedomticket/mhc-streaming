@@ -191,6 +191,19 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   ok('proposer cannot approve own payout', (await approve(p8.payoutId, ADM)).s === 403);
   ok('another admin can', (await approve(p8.payoutId, ADM2)).s === 200);
   delete process.env.PAYOUT_REQUIRE_SECOND_ADMIN;
+  // safety hold: a frozen artist is never paid, whether proposed before or after the freeze
+  sale(2000, 25);
+  r = await run(ADM); const p9 = r.j.data.results.artist01;
+  ok('proposed before the freeze', p9.status === 'proposed');
+  T.user.find((u) => u.id === 'artist01').safetyHold = true;
+  const beforeH = calls.transfers.length;
+  r = await approve(p9.payoutId, ADM);
+  ok('frozen artist cannot be paid even if already proposed', r.s >= 400 && calls.transfers.length === beforeH && T.payout.find((x) => x.id === p9.payoutId).status === 'awaiting_approval');
+  sale(2000, 25);
+  r = await run(ADM);
+  ok('frozen artist is not proposed new payouts', r.j.data.results.artist01.status === 'skipped' && /safety/i.test(r.j.data.results.artist01.reason || ''));
+  T.user.find((u) => u.id === 'artist01').safetyHold = false;
+  ok('released artist can be paid', (await approve(p9.payoutId, ADM)).s === 200 && calls.transfers.length === beforeH + 1);
 
   // history and privacy
   r = await call('GET', '/p/payouts/history', 'artist01');

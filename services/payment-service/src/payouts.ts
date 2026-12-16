@@ -88,6 +88,8 @@ async function releaseItems(payoutId: string) {
 
 /** Step 1: work out what a creator is owed and RESERVE it. No money moves. Safe to call repeatedly and concurrently. */
 export async function proposePayout(stripe: Stripe, userId: string, actorId: string | null): Promise<ProposeResult> {
+  const held = await prisma.user.findUnique({ where: { id: userId }, select: { safetyHold: true } });
+  if (held?.safetyHold) return { status: 'skipped', reason: 'account is under safety review' };
   const acct = await prisma.payoutAccount.findUnique({ where: { userId } });
   if (!acct) return { status: 'skipped', reason: 'no payout account' };
   // Trust Stripe's live answer, not our cached copy.
@@ -141,6 +143,8 @@ export async function approvePayout(stripe: Stripe, payoutId: string, actorId: s
     void alert('payout_cap_hit', 'A payout was refused because it would pass the 24-hour limit.', { payoutId, sentLast24hCents: sent, amountCents: payout.amountCents, capCents: PAYOUT.DAILY_CAP_CENTS });
     return { status: 'refused', code: 'DAILY_CAP', reason: 'This would pass the 24-hour payout limit. Try again later.' };
   }
+  const heldUser = await prisma.user.findUnique({ where: { id: payout.userId }, select: { safetyHold: true } });
+  if (heldUser?.safetyHold) return { status: 'refused', code: 'SAFETY_HOLD', reason: 'This artist\'s account is under safety review. Nothing can be sent until a person clears it.' };
   const acct = await prisma.payoutAccount.findUnique({ where: { userId: payout.userId } });
   if (!acct) return { status: 'refused', code: 'NO_ACCOUNT', reason: 'No payout account.' };
   const live = await stripe.accounts.retrieve(acct.stripeAccountId);
