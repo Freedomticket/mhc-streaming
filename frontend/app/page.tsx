@@ -661,6 +661,8 @@ export default function HomePage() {
           </p>
           <div style={{ display:'flex', justifyContent:'center', gap:'24px', marginTop:'20px' }}>
             {[
+              { href:'/apply', label:'For Creators' },
+              { href:'/fees', label:'How Payments Are Split' },
               { href:'/terms', label:'Terms of Service' },
               { href:'/privacy', label:'Privacy Policy' },
               { href:'mailto:support@mhclicensing.com', label:'Contact Support' },

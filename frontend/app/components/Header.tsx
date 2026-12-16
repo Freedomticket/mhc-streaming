@@ -39,6 +39,9 @@ export default function Header() {
             <Link href="/charter" className="link-inferno text-sm font-semibold">
               Charter
             </Link>
+            <Link href="/apply" className="link-inferno text-sm font-semibold">
+              For Creators
+            </Link>
             <Link href="/albums" className="link-inferno text-sm font-semibold">
               Albums
             </Link>
@@ -124,6 +127,13 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
             >
               Charter
+            </Link>
+            <Link
+              href="/apply"
+              className="block text-white hover:text-paradiso-gold transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              For Creators
             </Link>
             <Link
               href="/dashboard"
