@@ -1310,6 +1310,8 @@ model Purchase {
   paidAt              DateTime?
   payoutId            String? // set when the creator's share has been claimed by a payout
   flagged             Boolean   @default(false) // large sale: excluded from payouts until an admin clears it
+  kind                String    @default("sale") // sale | tip | subscription (fan support)
+  stripeInvoiceId     String?   @unique // one row per paid subscription invoice
   createdAt           DateTime  @default(now())
 
   @@index([buyerId, status])
@@ -1364,4 +1366,20 @@ model AuditEvent {
 
   @@index([action, createdAt])
   @@index([subjectType, subjectId])
+}
+
+// ── Fan support: monthly subscriptions to an artist (each paid invoice becomes a Purchase of kind "subscription") ──
+model FanSubscription {
+  id                   String   @id @default(cuid())
+  fanId                String
+  artistId             String
+  tierCents            Int
+  status               String   @default("active") // active | cancelling | cancelled | past_due
+  stripeSubscriptionId String   @unique
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([fanId, status])
+  @@index([artistId, status])
 }

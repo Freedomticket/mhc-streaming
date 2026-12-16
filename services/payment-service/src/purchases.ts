@@ -98,7 +98,7 @@ export function createPurchaseRouter(stripe: Stripe | null): Router {
 
   // What I own
   router.get('/purchases/mine', readLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
-    const rows = await prisma.purchase.findMany({ where: { buyerId: req.user!.userId, status: 'paid' }, orderBy: { paidAt: 'desc' }, take: 500 });
+    const rows = await prisma.purchase.findMany({ where: { buyerId: req.user!.userId, status: 'paid', kind: 'sale' }, orderBy: { paidAt: 'desc' }, take: 500 });
     const tracks = await prisma.track.findMany({ where: { id: { in: rows.filter((r: any) => r.trackId).map((r: any) => r.trackId) } }, select: { id: true, title: true } });
     const albums = await prisma.album.findMany({ where: { id: { in: rows.filter((r: any) => r.albumId).map((r: any) => r.albumId) } }, select: { id: true, title: true } });
     const tName = new Map(tracks.map((t: any) => [t.id, t.title]));
@@ -112,7 +112,7 @@ export function createPurchaseRouter(stripe: Stripe | null): Router {
   router.get('/purchases/earnings', readLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
     const rows = await prisma.purchase.findMany({ where: { creatorId: req.user!.userId, status: 'paid' }, orderBy: { paidAt: 'desc' }, take: 500 });
     const totalCreatorCents = rows.reduce((n: number, r: any) => n + r.creatorShareCents, 0);
-    res.json(successResponse({ sales: rows.length, totalCreatorCents, recent: rows.slice(0, 50).map((r: any) => ({ id: r.id, trackId: r.trackId, albumId: r.albumId, amountCents: r.amountCents, creatorShareCents: r.creatorShareCents, paidAt: r.paidAt })) }));
+    res.json(successResponse({ sales: rows.length, totalCreatorCents, recent: rows.slice(0, 50).map((r: any) => ({ id: r.id, kind: r.kind, trackId: r.trackId, albumId: r.albumId, amountCents: r.amountCents, creatorShareCents: r.creatorShareCents, paidAt: r.paidAt })) }));
   });
 
   return router;

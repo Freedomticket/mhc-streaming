@@ -84,3 +84,28 @@ export function reserveSummary(
     funded: targetCents > 0 && reserveCents >= targetCents,
   };
 }
+
+/**
+ * Fan support. Stripe's fee (2.9% + 30 cents) is paid out of the platform's share, so tips have a
+ * minimum and subscriptions are fixed tiers chosen on the server, never by the browser.
+ */
+export const SUPPORT = {
+  TIP_ARTIST_SHARE: 0.9,
+  SUB_ARTIST_SHARE: 0.85,
+  MIN_TIP_CENTS: 500,
+  MAX_TIP_CENTS: 50000,
+  SUB_TIERS_CENTS: [500, 1000, 2000] as readonly number[],
+} as const;
+
+export function splitSupport(kind: 'tip' | 'subscription', amountCents: number): { creatorShareCents: number; platformShareCents: number } {
+  const rate = kind === 'tip' ? SUPPORT.TIP_ARTIST_SHARE : SUPPORT.SUB_ARTIST_SHARE;
+  const creatorShareCents = Math.floor(amountCents * rate);
+  return { creatorShareCents, platformShareCents: amountCents - creatorShareCents };
+}
+
+export function validateTip(value: unknown): { ok: true; cents: number } | { ok: false; error: string } {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return { ok: false, error: 'The tip must be a whole number of cents.' };
+  if (value < SUPPORT.MIN_TIP_CENTS) return { ok: false, error: `The minimum tip is $${(SUPPORT.MIN_TIP_CENTS / 100).toFixed(2)}.` };
+  if (value > SUPPORT.MAX_TIP_CENTS) return { ok: false, error: `The maximum tip is $${(SUPPORT.MAX_TIP_CENTS / 100).toFixed(2)}.` };
+  return { ok: true, cents: value };
+}

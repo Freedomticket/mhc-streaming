@@ -6,9 +6,10 @@ import Link from 'next/link'
 import { api } from '@/src/lib/api'
 import { TrackRow, TrackItem } from '../../components/TrackRow'
 import { BuyButton } from '../../components/BuyButton'
+import { SupportPanel } from '../../components/SupportPanel'
 import { downloadTrack } from '@/src/lib/download'
 
-interface TrackDetail extends TrackItem { syncLicensing: boolean; priceCents: number | null }
+interface TrackDetail extends TrackItem { syncLicensing: boolean; priceCents: number | null; creatorId?: string }
 interface Scope { label: string; price: number }
 
 export default function TrackPage() {
@@ -83,6 +84,8 @@ export default function TrackPage() {
             )}
           </section>
         )}
+
+        {track.creatorId && <SupportPanel artistId={track.creatorId} artistName={track.creator} />}
 
         {track.syncLicensing && (
           <section className="card-inferno mt-10">

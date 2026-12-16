@@ -6,6 +6,7 @@ import Stripe from 'stripe';
 import { alert, installCrashAlerts } from '@mhc/common';
 import { createPayoutRouter, handleAccountUpdated } from './payouts';
 import { createPurchaseRouter, handlePurchasePaid, handlePurchaseRefunded } from './purchases';
+import { createSupportRouter, handleSupportCheckout, handleSupportInvoicePaid, handleSupportSubscriptionChange } from './support';
 import { prisma } from '@mhc/database';
 import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG, authenticateToken, AuthRequest } from '@mhc/common';
 import {
@@ -51,6 +52,7 @@ app.get('/health', (req, res) => {
 // Production house subscriptions, sync licenses, certificates
 app.use('/api/payments', createHybridRouter(stripe));
 app.use('/api/payments', createPurchaseRouter(stripe));
+app.use('/api/payments', createSupportRouter(stripe));
 app.use('/api/payments', createPayoutRouter(stripe));
 
 // Get subscription tiers
@@ -258,6 +260,8 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
         } else if (kind === 'purchase') {
           const outcome = await handlePurchasePaid(session);
           console.log('Purchase checkout', session.id, outcome);
+        } else if (kind === 'artist_support') {
+          await handleSupportCheckout(stripe, session);
         } else if (kind === 'production_house') {
           // Account activation + revenue split are driven by subscription / invoice events
           console.log('Production house checkout completed:', session.id);
@@ -270,7 +274,9 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted': {
         const subscription = event.data.object as Stripe.Subscription;
-        if (subscription.metadata?.kind === 'production_house') {
+        if (await handleSupportSubscriptionChange(subscription)) {
+          // artist support handled
+        } else if (subscription.metadata?.kind === 'production_house') {
           await syncProductionHouseFromSubscription(subscription);
         } else {
           await handleSubscriptionUpdate(subscription);
@@ -286,9 +292,11 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
         await handlePurchaseRefunded(event.data.object as Stripe.Charge);
         break;
 
-      case 'invoice.paid':
-        await handleProductionHouseInvoicePaid(stripe, event.data.object as Stripe.Invoice);
+      case 'invoice.paid': {
+        const invoice = event.data.object as Stripe.Invoice;
+        if (!(await handleSupportInvoicePaid(stripe, invoice))) await handleProductionHouseInvoicePaid(stripe, invoice);
         break;
+      }
     }
     
     res.json({ received: true });

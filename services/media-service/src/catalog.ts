@@ -23,6 +23,7 @@ async function shape(tracks: any[]) {
     id: t.id,
     title: t.title,
     creator: names.get(t.userId) ?? null,
+    creatorId: t.userId,
     aiStatus: t.aiStatus,
     industryLabel: industryAiLabel(t.aiStatus),
     createdAt: t.createdAt,
