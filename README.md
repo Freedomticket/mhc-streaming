@@ -8,7 +8,7 @@ A decentralized, artist-first streaming platform with Dante-inspired visual real
 ### Frontend
 - **Framework**: Next.js 14+ with TypeScript
 - **Styling**: Dante Realm System (Inferno, Purgatorio, Paradiso)
-- **Deployment**: Vercel
+- **Deployment**: Render
 - **Features**: 
   - Triad Gallery (three-realm visual system)
   - Offline-first architecture
