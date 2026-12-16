@@ -33,7 +33,7 @@ let fails = 0; const ok = (n, c) => { if (!c) { fails++; console.log('FAIL', n);
 const app = express(); app.use(express.json()); app.use('/', rep.createReportsRouter());
 const srv = app.listen(0);
 (async () => {
-  const b = 'http://127.0.0.1:' + srv.address().port;
+  let b = 'http://127.0.0.1:' + srv.address().port;
   const call = async (m, u, who, body) => { const [id, role] = Array.isArray(who) ? who : [who, 'USER']; const r = await fetch(b + u, { method: m, headers: { 'content-type': 'application/json', ...(who ? { authorization: 'Bearer ' + tok(id, role) } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch {} return { s: r.status, j }; };
   const ADM = ['adm00001', 'ADMIN'];
   const track = (id, owner, status = 'active', title = 't') => T.track.push({ id, userId: owner, status, title });
@@ -130,9 +130,27 @@ const srv = app.listen(0);
   await call('POST', '/reports/mine/' + caseD.id + '/appeal', 'creator4', { message: 'I disagree with this decision, please look again.' });
   ok('uphold keeps it removed', (await ad(caseD.id, { decision: 'uphold', note: 'second reviewer agrees' })).s === 200 && T.track.find((t) => t.id === 'trackDDDD').status === 'removed' && caseD.appealDecision === 'uphold');
 
+  // fresh router so the hourly request limiter of the earlier checks does not carry over
+  delete require.cache[require.resolve(path.join(ROOT, 'services/media-service/dist/reports'))];
+  const app2 = express(); app2.use(express.json()); app2.use('/', require(path.join(ROOT, 'services/media-service/dist/reports')).createReportsRouter());
+  const srv2 = app2.listen(0); b = 'http://127.0.0.1:' + srv2.address().port;
+  // consequences: abuse pauses reporting, a burst alerts the owner, neither touches the creator
+  for (const n of [1, 2, 3]) { track('trackF00' + n, 'creator5'); await report('abuser01', 'trackF00' + n, 'hate'); const cf = T.reportCase.find((c) => c.trackId === 'trackF00' + n); await dec(cf.id, { decision: 'dismiss_abusive', note: 'report was retaliation, not a rule break' }); }
+  track('trackF004', 'creator5');
+  ok('3 abusive reports pause reporting', (await report('abuser01', 'trackF004', 'hate')).s === 403);
+  ok('pause is per person', (await report('fan00077', 'trackF004', 'hate')).s === 200);
+  ok('two abusive reports do not pause', (await (async () => { for (const n of [1, 2]) { track('trackG00' + n, 'creator5'); await report('mild0001', 'trackG00' + n, 'hate'); await dec(T.reportCase.find((c) => c.trackId === 'trackG00' + n).id, { decision: 'dismiss_abusive', note: 'not a rule break at all' }); } track('trackG003', 'creator5'); return report('mild0001', 'trackG003', 'hate'); })()).s === 200);
+  track('trackH001', 'creator6'); common.__setAlertTransport(async (to, subject) => { alerts.push(subject); }); const alertsBefore = alerts.length;
+  for (const w of ['burst001', 'burst002', 'burst003', 'burst004']) await report(w, 'trackH001', 'harassment');
+  ok('four reports in an hour do not alert', !alerts.slice(alertsBefore).some((a) => /pile_on|pile-on|Many reports arrived/i.test(a)));
+  await report('burst005', 'trackH001', 'harassment');
+  await new Promise((r) => setTimeout(r, 100));
+  ok('five reports in an hour alert the owner', alerts.slice(alertsBefore).some((a) => /pile_on|pile-on|Many reports arrived/i.test(a)));
+  ok('pile-on does not touch the track', T.track.find((t) => t.id === 'trackH001').status === 'active');
+
   const acts = T.auditEvent.map((e) => e.action);
   ok('every decision is on record', ['report.dismiss_abusive', 'report.remove', 'report.dismiss', 'report.appeal', 'report.appeal_restore', 'report.appeal_uphold'].every((a) => acts.includes(a)));
   ok('removal record names the rule', T.auditEvent.some((e) => e.action === 'report.remove' && e.meta && e.meta.rule === 'harassment'));
   console.log('reports fails=', fails);
-  srv.close(); process.exit(fails ? 1 : 0);
+  srv.close(); srv2.close(); process.exit(fails ? 1 : 0);
 })();

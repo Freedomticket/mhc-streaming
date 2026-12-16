@@ -24,6 +24,8 @@ import {
 
 export const REPORT_REASONS = ['hate', 'harassment', 'illegal', 'other'] as const;
 export const REMOVAL_RULES = ['hate_content', 'harassment'] as const;
+const ABUSIVE_PAUSE_AT = 3;
+const PILE_ON_AT = 5;
 const MAX_REPORTS_PER_DAY = 10;
 
 const bad = (res: Response, message: string, status: number = HTTP_STATUS.BAD_REQUEST) => res.status(status).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message }));
@@ -61,6 +63,18 @@ export function createReportsRouter(): Router {
         return res.status(HTTP_STATUS.TOO_MANY_REQUESTS ?? 429).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'You have sent many reports today. Please try again tomorrow.' }));
       }
 
+      // Consequence for abusing the report button: after 3 reports a reviewer marked abusive in the last 90 days, new reports are paused until the oldest of them is 90 days old. Real concerns still reach the owner through the contact address.
+      const abusiveSince = Date.now() - 90 * 24 * 60 * 60 * 1000;
+      let abusiveRecent = 0;
+      for (const e of mine) {
+        if (new Date(e.createdAt).getTime() < abusiveSince) continue;
+        const ec = await prisma.reportCase.findUnique({ where: { id: e.caseId } });
+        if (ec && ec.status === 'dismissed_abusive') abusiveRecent++;
+      }
+      if (abusiveRecent >= ABUSIVE_PAUSE_AT) {
+        return res.status(HTTP_STATUS.FORBIDDEN).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Reporting is paused on your account because several of your reports were reviewed and found to be misuse. If you have a real concern, contact the site owner directly.' }));
+      }
+
       let c = await prisma.reportCase.findFirst({ where: { openKey: trackId } });
       if (!c) {
         try {
@@ -76,6 +90,10 @@ export function createReportsRouter(): Router {
       } catch (e: any) {
         if (e?.code !== 'P2002') throw e; // one entry per person per case: a repeat is ignored, same answer
       }
+      // A burst of reports is sent to the owner right away so the warning is seen, not just shown on a page. It changes nothing about the track or the creator.
+      const entries = await prisma.reportEntry.findMany({ where: { caseId: c.id }, take: 200 });
+      const burstCount = entries.filter((e: any) => new Date(e.createdAt).getTime() >= Date.now() - 60 * 60 * 1000).length;
+      if (burstCount >= PILE_ON_AT) void alert('pile_on_suspected', 'Many reports arrived on one track within an hour. This can be an organized pile-on. Nothing was hidden and the creator is not penalized. Review it with care.', { caseId: c.id, count: burstCount });
       if (reason === 'illegal' && !c.urgent) {
         await prisma.reportCase.update({ where: { id: c.id }, data: { urgent: true } });
       }

@@ -49,7 +49,7 @@ export default function AdminReports() {
           <div key={c.id} style={box}>
             <div style={{ fontSize: '14px' }}>{c.trackTitle || 'Untitled'} {c.urgent && <span style={{ color: '#e57373', fontSize: '11px', letterSpacing: '2px' }}>URGENT</span>}</div>
             <div style={{ color: '#666', fontSize: '11px', margin: '4px 0 8px' }}>creator {c.creatorId.slice(0, 8)}… · track {c.trackStatus} · opened {new Date(c.createdAt).toLocaleString()}</div>
-            {c.possiblePileOn && <div style={{ padding: '8px', border: '1px solid #c9a84c44', color: '#c9a84c', fontSize: '12px', marginBottom: '8px' }}>Many reports arrived within an hour. This can be a pile-on. It is a warning sign, not a reason to remove anything.</div>}
+            {c.possiblePileOn && <div style={{ padding: '8px', border: '1px solid #c9a84c44', color: '#c9a84c', fontSize: '12px', marginBottom: '8px' }}>Many reports arrived within an hour. This can be a pile-on. You were also emailed. Nothing happens to the creator because of it. If you mark these reports as abusive, a reporter with 3 such decisions in 90 days is paused from reporting.</div>}
             {c.reasons.map((r, i) => (
               <div key={i} style={{ fontSize: '12px', color: '#bbb', padding: '4px 0', borderTop: '1px solid #111' }}>
                 {r.reason}{r.detail ? `: ${r.detail}` : ''}{r.reporterPastAbusive > 0 && <span style={{ color: '#c9a84c' }}> (this reporter has {r.reporterPastAbusive} past report(s) marked abusive)</span>}

@@ -44,3 +44,7 @@ Add a file's SHA-256 in the safety page with a reason. It also finds and takes d
 - Creators see the rule cited at `/appeals` and can write to a reviewer. A reviewer can restore the track or uphold the removal, with a note.
 - Reports marked "illegal" are urgent and email you, but still hide nothing by themselves.
 - Every decision is in the audit log.
+
+### What happens with a pile-on warning (no penalty for the creator)
+- When 5 or more reports arrive on one track within an hour, you get an email right away ("pile-on suspected") and the case shows a warning. The track and the creator are never touched by this.
+- The consequence falls on abuse of the report button: a person with 3 reports in the last 90 days that you marked "dismiss as abusive" cannot file new reports until the oldest of those is 90 days old. They are told why and can still reach you directly. Nobody is banned.
