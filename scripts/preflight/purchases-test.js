@@ -23,7 +23,7 @@ const table = (n) => ({
     return out.map((r) => ({ ...r }));
   },
   count: async ({ where } = {}) => T[n].filter((r) => matches(r, where)).length,
-  create: async ({ data }) => { const r = { id: 'id' + String(++seq).padStart(8, '0'), createdAt: new Date(), updatedAt: new Date(), ...(n === 'purchase' ? { status: 'pending', currency: 'usd' } : {}), ...data }; T[n].push(r); return { ...r }; },
+  create: async ({ data }) => { const r = { id: 'id' + String(++seq).padStart(8, '0'), createdAt: new Date(), updatedAt: new Date(), ...(n === 'purchase' ? { status: 'pending', currency: 'usd', kind: 'sale' } : {}), ...data }; T[n].push(r); return { ...r }; },
   update: async ({ where, data }) => { const [k, v] = Object.entries(where)[0]; const r = T[n].find((x) => x[k] === v); Object.assign(r, data); return { ...r }; },
   updateMany: async ({ where, data }) => { const rs = T[n].filter((r) => matches(r, where)); rs.forEach((r) => Object.assign(r, data)); return { count: rs.length }; },
   deleteMany: async ({ where }) => { const before = T[n].length; T[n] = T[n].filter((r) => !matches(r, where)); return { count: before - T[n].length }; },
