@@ -121,7 +121,26 @@ export function createSupportRouter(stripe: Stripe | null): Router {
   // My subscriptions (as a fan)
   router.get('/support/mine', readLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
     const rows = await prisma.fanSubscription.findMany({ where: { fanId: req.user!.userId }, orderBy: { createdAt: 'desc' }, take: 200 });
-    res.json(successResponse({ subscriptions: rows.map((r: any) => ({ id: r.id, artistId: r.artistId, tierCents: r.tierCents, status: r.status, currentPeriodEnd: r.currentPeriodEnd })) }));
+    const names = new Map<string, string>();
+    for (const u of await prisma.user.findMany({ where: { id: { in: rows.map((r: any) => r.artistId) } }, select: { id: true, username: true, displayName: true } })) names.set(u.id, u.displayName || u.username);
+    res.json(successResponse({ subscriptions: rows.map((r: any) => ({ id: r.id, artistId: r.artistId, artistName: names.get(r.artistId) || 'Artist', tierCents: r.tierCents, status: r.status, currentPeriodEnd: r.currentPeriodEnd })) }));
+  });
+
+  // What support I have received (as an artist). Counts and money only: supporters' identities are never shown.
+  router.get('/support/earnings', readLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
+    const me = req.user!.userId;
+    const subs = await prisma.fanSubscription.findMany({ where: { artistId: me }, take: 1000 });
+    const live = subs.filter((x: any) => x.status === 'active' || x.status === 'cancelling');
+    const rows = await prisma.purchase.findMany({ where: { creatorId: me, status: 'paid' }, take: 1000 });
+    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recent = rows.filter((r: any) => (r.kind === 'tip' || r.kind === 'subscription') && r.paidAt && new Date(r.paidAt).getTime() >= since);
+    const sum = (k: string) => recent.filter((r: any) => r.kind === k).reduce((n: number, r: any) => n + r.creatorShareCents, 0);
+    res.json(successResponse({
+      supporters: live.length,
+      monthlySupportCents: live.reduce((n: number, x: any) => n + splitSupport('subscription', x.tierCents).creatorShareCents, 0),
+      last30DaysTipsCents: sum('tip'),
+      last30DaysSubscriptionsCents: sum('subscription'),
+    }));
   });
 
   // Stop at the end of the paid month. Only the fan who owns it can do this.

@@ -11,7 +11,6 @@
     "test:coverage": "jest --coverage",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "deploy": "vercel --prod",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
     "db:push": "prisma db push",

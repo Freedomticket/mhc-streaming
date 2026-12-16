@@ -16,7 +16,7 @@ A decentralized, artist-first streaming platform with Dante-inspired visual real
   - Progressive Web App (PWA)
 
 ### Backend Microservices
-All services deployed to GCP Cloud Run:
+All services are deployed on Render (no Google, AWS or Azure dependencies):
 - **API Gateway**: Central routing, auth, rate limiting
 - **User Service**: Authentication, profiles, subscriptions
 - **Content Service**: Media upload, processing, streaming
@@ -26,12 +26,10 @@ All services deployed to GCP Cloud Run:
 - **WebSocket Service**: Real-time notifications and chat
 
 ### Infrastructure
-- **Cloud Provider**: Google Cloud Platform (GCP)
-- **IaC**: Terraform
-- **Database**: Cloud SQL (PostgreSQL)
-- **Storage**: Cloud Storage (media, backups)
-- **Messaging**: Cloud Pub/Sub
-- **CDN**: Cloud CDN
+- **Hosting**: Render (services and frontend), deployed by pushing to GitHub after `npm run preflight` passes
+- **Database**: Render PostgreSQL
+- **Storage**: persistent disk on the media service (uploads and quarantine)
+- **Payments**: Stripe Checkout and Connect
 
 ### Key Features
 - ✅ **No AWS, Firebase, Azure dependencies**
@@ -65,18 +63,14 @@ All services deployed to GCP Cloud Run:
 ### Prerequisites
 - Node.js 18+
 - npm 9+
-- Terraform 1.0+
-- GCP account with billing enabled
-- Vercel account
+- A Render account
+- A Stripe account
 
 ### Installation
 
 ```bash
 # Install dependencies
 npm install
-
-# Initialize Terraform
-npm run infra:init
 
 # Start development environment
 npm run dev
@@ -93,29 +87,13 @@ NEXT_PUBLIC_WS_URL=ws://localhost:8081
 
 # Services
 DATABASE_URL=postgresql://user:pass@localhost:5432/mhc
-GCP_PROJECT_ID=your-project-id
-GCP_REGION=us-central1
 JWT_SECRET=your-secret
 CONTENT_MODERATION_API_KEY=your-key
 ```
 
 ## 📦 Deployment
 
-### Frontend to Vercel
-```bash
-npm run deploy:frontend
-```
-
-### Backend to Cloud Run
-```bash
-npm run deploy:services
-```
-
-### Infrastructure
-```bash
-npm run infra:plan
-npm run infra:apply
-```
+Deploys happen on Render when you push to GitHub. Before every push run `PREFLIGHT_FAKE_ENGINE=1 npm run preflight` and push only on `PREFLIGHT PASSED`. See `RENDER_CHECKLIST.md` for dashboard steps.
 
 ## 🔒 Security & Compliance
 

@@ -105,7 +105,7 @@ if (cd "$ROOT/frontend" && npm install --include=dev --no-audit --no-fund && npm
   (cd "$ROOT/frontend" && PORT=10699 timeout 40 npx next start -p 10699 > "$WORK/start-frontend.log" 2>&1 &)
   sleep 6
   bad=""
-  for pth in / /login /register /library /upload /founders /artists /ism /browse /albums /releases /payouts /admin/safety /admin/reports /appeals /account-review /apply /fees /support/success /support/cancel /admin/payouts /forgot-password /reset-password /verify-email /purchases/success /albums/abcdefgh1 /watch/abcdefgh1 /playlists/abcdefgh1; do
+  for pth in / /login /register /library /upload /founders /artists /ism /browse /albums /releases /payouts /admin/safety /admin/reports /appeals /my-support /account-review /apply /fees /support/success /support/cancel /admin/payouts /forgot-password /reset-password /verify-email /purchases/success /albums/abcdefgh1 /watch/abcdefgh1 /playlists/abcdefgh1; do
     code=000; for i in 1 2 3 4 5; do code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:10699$pth"); [ "$code" = "200" ] && break; sleep 1; done
     [ "$code" = "200" ] || bad="$bad $pth($code)"
   done

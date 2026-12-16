@@ -51,6 +51,9 @@ export default function Header() {
             <Link href="/dashboard" className="link-inferno text-sm font-semibold">
               Dashboard
             </Link>
+            <Link href="/my-support" className="link-inferno text-sm font-semibold">
+              My Support
+            </Link>
           </nav>
 
           {/* Desktop Actions */}
