@@ -1,7 +1,7 @@
-// Direct sales rules shared by the media and payment services.
-// Stripe takes about 2.9% + 30 cents out of every sale. At $2.49 the platform's 20% just covers
-// that fee plus the 5% operating reserve, with room for the fee rising over the next few years. Prices are always read from the database,
-// never from the browser.
+// Direct sales rules shared by the media and payment services. Prices are always read from the database,
+// never from the browser. Every split goes through splitWithFloor (margin.ts), so the platform's share always
+// covers the card fee, the operating reserve and a real profit.
+import { MARGIN, splitWithFloor } from './margin';
 
 export const DIRECT_SALE = {
   MIN_TRACK_CENTS: 249,
@@ -15,8 +15,7 @@ export const DIRECT_SALE = {
 } as const;
 
 export function splitDirectSale(amountCents: number): { creatorShareCents: number; platformShareCents: number } {
-  const creatorShareCents = Math.floor(amountCents * DIRECT_SALE.ARTIST_SHARE);
-  return { creatorShareCents, platformShareCents: amountCents - creatorShareCents };
+  return splitWithFloor(amountCents, DIRECT_SALE.ARTIST_SHARE);
 }
 
 /** null means "not for sale". Returns an error message for a bad price. */
@@ -57,7 +56,7 @@ export const PAYOUT = {
  * share, never the creator's, and is never paid out to anyone. Refunded sales release it again.
  */
 export const RESERVE = {
-  RATE: 0.05,
+  RATE: MARGIN.RESERVE_RATE,
   /** Aim to hold this many months of running costs before any platform profit is treated as spendable. */
   TARGET_MONTHS: 6,
 } as const;
@@ -86,8 +85,8 @@ export function reserveSummary(
 }
 
 /**
- * Fan support. Stripe's fee (2.9% + 30 cents) is paid out of the platform's share, so tips have a
- * minimum and subscriptions are fixed tiers chosen on the server, never by the browser.
+ * Fan support. The card fee is paid out of the platform's share, which the margin floor keeps covered. Tips
+ * have a minimum and subscriptions are fixed tiers chosen on the server, never by the browser.
  */
 export const SUPPORT = {
   TIP_ARTIST_SHARE: 0.9,
@@ -98,9 +97,7 @@ export const SUPPORT = {
 } as const;
 
 export function splitSupport(kind: 'tip' | 'subscription', amountCents: number): { creatorShareCents: number; platformShareCents: number } {
-  const rate = kind === 'tip' ? SUPPORT.TIP_ARTIST_SHARE : SUPPORT.SUB_ARTIST_SHARE;
-  const creatorShareCents = Math.floor(amountCents * rate);
-  return { creatorShareCents, platformShareCents: amountCents - creatorShareCents };
+  return splitWithFloor(amountCents, kind === 'tip' ? SUPPORT.TIP_ARTIST_SHARE : SUPPORT.SUB_ARTIST_SHARE);
 }
 
 export function validateTip(value: unknown): { ok: true; cents: number } | { ok: false; error: string } {

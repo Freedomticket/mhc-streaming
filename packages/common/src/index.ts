@@ -8,5 +8,6 @@ export * from './rights';
 export * from './reserved';
 export * from './quota';
 export * from './playlists';
+export * from './margin';
 export * from './purchases';
 export * from './alerts';

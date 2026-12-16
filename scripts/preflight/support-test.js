@@ -73,7 +73,7 @@ const s1 = app.listen(0), s2 = app2.listen(0);
   r = await tip('fan00001', { artistId: 'artist01', amountCents: 1000 });
   const p1 = T.purchase[0];
   ok('tip session created', r.s === 200 && sessions.length === 1 && sessions[0].mode === 'payment' && sessions[0].line_items[0].price_data.unit_amount === 1000);
-  ok('tip split 90/10', p1 && p1.kind === 'tip' && p1.creatorShareCents === 900 && p1.platformShareCents === 100 && p1.creatorId === 'artist01' && p1.buyerId === 'fan00001' && p1.status === 'pending');
+  ok('tip split covers fee, reserve and profit', p1 && p1.kind === 'tip' && p1.creatorShareCents === 825 && p1.platformShareCents === 175 && p1.creatorId === 'artist01' && p1.buyerId === 'fan00001' && p1.status === 'pending');
   ok('tip not paid until Stripe says so', p1.status === 'pending');
   ok('mismatch not granted', (await pur.handlePurchasePaid({ id: 'cs_x', payment_status: 'paid', amount_total: 100, currency: 'usd', metadata: { purchaseId: p1.id }, payment_intent: 'pi_t1' })) === 'mismatch' && p1.status === 'pending' && alerts.some((a) => /payment_mismatch|did not match/i.test(a)));
   ok('unpaid session ignored', (await pur.handlePurchasePaid({ id: 'cs_x', payment_status: 'unpaid', amount_total: 1000, currency: 'usd', metadata: { purchaseId: p1.id } })) === 'ignored');
@@ -113,7 +113,7 @@ const s1 = app.listen(0), s2 = app2.listen(0);
   const fs = T.fanSubscription[0];
   ok('subscription row created from invoice', fs && fs.fanId === 'fan00001' && fs.artistId === 'artist01' && fs.tierCents === 1000 && fs.status === 'active');
   const sp = T.purchase.find((x) => x.stripeInvoiceId === 'in_1');
-  ok('invoice recorded 85/15', sp && sp.kind === 'subscription' && sp.status === 'paid' && sp.creatorShareCents === 850 && sp.platformShareCents === 150 && sp.stripePaymentIntent === 'pi_in_1');
+  ok('invoice recorded with margin floor', sp && sp.kind === 'subscription' && sp.status === 'paid' && sp.creatorShareCents === 825 && sp.platformShareCents === 175 && sp.stripePaymentIntent === 'pi_in_1');
   await sup.handleSupportInvoicePaid(fakeStripe, inv('in_1', 1000));
   ok('same invoice twice is one payment', T.purchase.filter((x) => x.stripeInvoiceId === 'in_1').length === 1);
   await sup.handleSupportInvoicePaid(fakeStripe, inv('in_2', 1000));
@@ -149,9 +149,9 @@ const s1 = app.listen(0), s2 = app2.listen(0);
   ok('can resubscribe after cancel', (await sub('fan00001', { artistId: 'artist01', tierCents: 500 })).s === 200);
 
   // splits and reserve
-  ok('tip split math', common.splitSupport('tip', 501).creatorShareCents === 450 && common.splitSupport('tip', 501).platformShareCents === 51);
-  ok('creator never gets more than the amount', [500, 501, 999, 1000, 2000, 50000].every((c) => { const s = common.splitSupport('subscription', c); return s.creatorShareCents + s.platformShareCents === c && s.creatorShareCents <= c * 0.85 + 1e-9; }));
-  ok('reserve applies to support', common.reserveFor(1000, 150) === 50);
+  ok('tip split math', common.splitSupport('tip', 501).creatorShareCents === 398 && common.splitSupport('tip', 501).platformShareCents === 103);
+  ok('creator never gets more than the amount', [500, 501, 999, 1000, 2000, 50000].every((c) => { const s = common.splitSupport('subscription', c); return s.creatorShareCents + s.platformShareCents === c && s.creatorShareCents >= c * 0.7; }));
+  ok('reserve applies to support', common.reserveFor(1000, 175) === 50);
 
   console.log('support fails=', fails);
   s1.close(); s2.close(); process.exit(fails ? 1 : 0);

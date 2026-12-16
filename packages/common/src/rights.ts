@@ -251,6 +251,8 @@ export type SyncLicenseScope = keyof typeof SYNC_LICENSE_SCOPES;
 /** Tier 4 (national TV / enterprise) is never self-serve: it is a quote request. */
 export const SYNC_ENTERPRISE_LABEL = 'Enterprise / National TV (Request Quote)';
 
+import { splitWithFloor } from './margin';
+
 /** Self-serve: creator keeps 70%. Negotiated enterprise deals: creator keeps 60%. */
 export const SYNC_CREATOR_SHARE = 0.7;
 export const SYNC_ENTERPRISE_CREATOR_SHARE = 0.6;
@@ -259,8 +261,7 @@ export function splitSyncRevenue(
   amountCents: number,
   creatorShare: number = SYNC_CREATOR_SHARE
 ): { creatorShareCents: number; platformShareCents: number } {
-  const creatorShareCents = Math.floor(amountCents * creatorShare);
-  return { creatorShareCents, platformShareCents: amountCents - creatorShareCents };
+  return splitWithFloor(amountCents, creatorShare);
 }
 
 /**

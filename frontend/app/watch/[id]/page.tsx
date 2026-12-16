@@ -78,7 +78,7 @@ export default function TrackPage() {
               </div>
             ) : (
               <div>
-                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the track to download it and support the artist (the artist keeps 80%).</p>
+                <p className="text-gray-300 text-sm mb-3">Streaming is free. Buy the track to download it and support the artist (after payment-processing costs the artist keeps at least 70%, and 80% on most sales).</p>
                 <BuyButton trackId={id} priceCents={track.priceCents as number} label="Buy to download" onBought={checkOwned} />
               </div>
             )}

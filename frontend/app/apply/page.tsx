@@ -46,7 +46,7 @@ export default function ApplyPage() {
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <h1 style={{ fontSize: '30px', marginBottom: '12px' }}>Bring your music home</h1>
         <p style={{ color: '#999', lineHeight: 1.6 }}>
-          MHC is a curated home for AI-made and AI-assisted music, labeled honestly. You keep 80% of every sale, you own your fans, and free streaming brings them to you.
+          MHC is a curated home for AI-made and AI-assisted music, labeled honestly. After payment-processing costs you keep at least 70% of every sale, and 80% on most, and you own your fans, and free streaming brings them to you.
         </p>
         <ul style={{ color: '#999', lineHeight: 1.8, fontSize: '14px', margin: '16px 0 28px' }}>
           <li>Set your own prices. Fans buy tracks and albums directly.</li>

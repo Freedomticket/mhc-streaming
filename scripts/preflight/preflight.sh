@@ -83,6 +83,7 @@ if ROOT="$ROOT" node "$HERE/rights-unit.js" | tail -3 | grep -q "rights fails= 0
 if ROOT="$ROOT" node "$HERE/playlists-test.js" 2>/dev/null | tail -3 | grep -q "playlists fails= 0"; then echo "  ok   playlists and library"; else fail "playlists and library"; fi
 if ROOT="$ROOT" node "$HERE/account-test.js" 2>/dev/null | tail -3 | grep -q "account fails= 0"; then echo "  ok   password reset, change, profile"; else fail "password reset, change, profile"; fi
 if ROOT="$ROOT" node "$HERE/purchases-test.js" 2>/dev/null | tail -3 | grep -q "purchases fails= 0"; then echo "  ok   albums, prices, purchases, downloads"; else fail "albums, prices, purchases, downloads"; fi
+if ROOT="$ROOT" node "$HERE/margin-unit.js" 2>/dev/null | tail -1 | grep -q "fails= 0"; then echo "  ok   margin floor on every payment"; else fail "margin floor on every payment"; fi
 if ROOT="$ROOT" node "$HERE/support-test.js" 2>/dev/null | tail -1 | grep -q "support fails= 0"; then echo "  ok   tips and artist subscriptions"; else fail "tips and artist subscriptions"; fi
 if ROOT="$ROOT" node "$HERE/intake-test.js" 2>/dev/null | tail -1 | grep -q "intake fails= 0"; then echo "  ok   creator application"; else fail "creator application"; fi
 if ROOT="$ROOT" node "$HERE/reserve-unit.js" 2>/dev/null | tail -1 | grep -q "reserve fails= 0"; then echo "  ok   operating reserve"; else fail "operating reserve"; fi

@@ -82,3 +82,6 @@ Frontend sends nosniff, frame deny, strict referrer policy, restrictive permissi
 - GitHub: protect `master`, require the `preflight` check to pass, block force-pushes.
 - Render: no personal API keys unless needed; keep any key short-lived.
 - Stripe: restricted keys only; live keys entered only in Render, never in chat or the repo.
+
+## Margins
+Every payment (track, album, tip, monthly support, sync license) goes through one margin floor in `packages/common/src/margin.ts`. The platform's share always covers the card fee (priced high enough for international cards), the 5% operating reserve and a 5% operating profit. Small payments take a larger percentage because the processor's fixed 30 cent fee weighs more on them. The artist always keeps at least 70% of any payment, and 80% on most. Preflight checks this at every allowed price.
