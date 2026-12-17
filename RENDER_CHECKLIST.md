@@ -8,9 +8,20 @@ Where things are in Render: open the service, then click **Environment** in the 
 - [ ] Open each backend service and confirm the newest deploy says **Live** (the latest push adds password reset, public catalog, and payment fixes).
 - [ ] The auth service applies 3 database updates by itself during its build. If auth fails, open its Logs and send me the last 20 lines.
 
+## 0a. What your Render account really has (checked 2026-12-16)
+Names from an earlier setup do not match this repo. Do not rename or delete these; they are all green.
+- `mhc-streaming-service`: not yet confirmed (suspected auth or gateway; check its /health).
+- `mhc-streaming`: a stream service (its /health says stream-service). Not the website.
+- `mhc-stream-service`: a stream service, the one the repo and gateway expect.
+- `mhc-auth-service`: auth, last updated 4 days ago (check it shows the newest deploy).
+- `mhc-payment-services` (extra s): payments.
+- Not created yet: the gateway (`mhc-api-gateway`), the media service (`mhc-media-service`), the website. Nothing is live until these three exist.
+- Two databases exist (`mhc-database`, `mhc-postgres`): confirm which one the services use before touching either.
+- Create in this order: gateway, media service (with its disk), then the website (`mhc-web`). Then add `https://mhc-web.onrender.com` to `ALLOWED_ORIGINS` on the gateway, auth and payment services, and set `FRONTEND_URL` on auth and payment to the same address.
+
 ## 1. Frontend (the website itself): create once
 - [ ] New + then Web Service, pick the mhc-streaming GitHub repo, branch master.
-- [ ] Name: `mhc-streaming` (the gateway already allows this exact name).
+- [ ] Name: `mhc-web`. Do NOT use `mhc-streaming`: that name is already taken by a running stream service (see section 0a). Its address will be `https://mhc-web.onrender.com`.
 - [ ] Root Directory: `frontend`
 - [ ] Build Command: `npm install --include=dev && npm run build`
 - [ ] Start Command: `npm start`
