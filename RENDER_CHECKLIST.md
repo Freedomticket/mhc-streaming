@@ -19,6 +19,12 @@ Names from an earlier setup do not match this repo. Do not rename or delete thes
 - Two databases exist (`mhc-database`, `mhc-postgres`): confirm which one the services use before touching either.
 - Create in this order: gateway, media service (with its disk), then the website (`mhc-web`). Then add `https://mhc-web-2i0x.onrender.com` to `ALLOWED_ORIGINS` on the gateway, auth and payment services, and set `FRONTEND_URL` on auth and payment to the same address.
 
+## 0b. Database updates (nothing applies them automatically)
+- [ ] Whenever a push adds a folder under `packages/database/prisma/migrations`, apply it by hand: open the real auth service (`mhc-streaming-service`), click **Shell**, run `npx prisma migrate status --schema=packages/database/prisma/schema.prisma` (read only). If it lists updates "not yet applied", run `npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma` and wait for "All migrations have been successfully applied".
+- [ ] Applied so far (2026-12-21): all 18, through `20261217120000_report_cases`, on `mhc-postgres` (database name `mhc_streaming`). That is the database your services use. The `mhc-database` name in render.yaml is not the live one.
+- [ ] Symptom of a missing update: a page shows an error and the service log says "table ... does not exist".
+- [ ] `NEXT_PUBLIC_API_URL` on the website must be the gateway address (`https://mhc-api-gateway.onrender.com`), never a service address. It is baked in at build time: after changing it use Manual Deploy, Clear build cache and deploy.
+
 ## 1. Frontend (the website itself): create once
 - [ ] New + then Web Service, pick the mhc-streaming GitHub repo, branch master.
 - [ ] Name: `mhc-web`. Do NOT use `mhc-streaming`: that name is already taken by a running stream service (see section 0a). Render may add letters to the name if it is taken: read the real address from the log line "Available at your primary URL" (ours is `https://mhc-web-2i0x.onrender.com`) and use that everywhere below instead of `mhc-web.onrender.com`.
