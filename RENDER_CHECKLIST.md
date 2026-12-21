@@ -17,11 +17,11 @@ Names from an earlier setup do not match this repo. Do not rename or delete thes
 - `mhc-payment-services` (extra s): payments.
 - Not created yet: the gateway (`mhc-api-gateway`), the media service (`mhc-media-service`), the website. Nothing is live until these three exist.
 - Two databases exist (`mhc-database`, `mhc-postgres`): confirm which one the services use before touching either.
-- Create in this order: gateway, media service (with its disk), then the website (`mhc-web`). Then add `https://mhc-web.onrender.com` to `ALLOWED_ORIGINS` on the gateway, auth and payment services, and set `FRONTEND_URL` on auth and payment to the same address.
+- Create in this order: gateway, media service (with its disk), then the website (`mhc-web`). Then add `https://mhc-web-2i0x.onrender.com` to `ALLOWED_ORIGINS` on the gateway, auth and payment services, and set `FRONTEND_URL` on auth and payment to the same address.
 
 ## 1. Frontend (the website itself): create once
 - [ ] New + then Web Service, pick the mhc-streaming GitHub repo, branch master.
-- [ ] Name: `mhc-web`. Do NOT use `mhc-streaming`: that name is already taken by a running stream service (see section 0a). Its address will be `https://mhc-web.onrender.com`.
+- [ ] Name: `mhc-web`. Do NOT use `mhc-streaming`: that name is already taken by a running stream service (see section 0a). Render may add letters to the name if it is taken: read the real address from the log line "Available at your primary URL" (ours is `https://mhc-web-2i0x.onrender.com`) and use that everywhere below instead of `mhc-web.onrender.com`.
 - [ ] Root Directory: `frontend`
 - [ ] Build Command: `npm install --include=dev && npm run build`
 - [ ] Start Command: `npm start`
