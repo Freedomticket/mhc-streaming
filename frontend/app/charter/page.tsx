@@ -33,13 +33,9 @@ PERMITTED: AI-assisted music is welcomed when a human creator has meaningfully d
 
 PROHIBITED: Bulk AI uploads — the mass generation and submission of AI-produced tracks without meaningful human curation — are strictly forbidden. This floods the catalog and undermines authentic artist discovery.
 
-UPLOAD LIMITS BY TIER:
-◦ Free Trial: 2 uploads per week
-◦ Basic: 5 uploads per week
-◦ Pro: 15 uploads per week
-◦ Enterprise: Custom limits with review
+UPLOAD LIMITS: Uploading is by approved application, and limits are rolling and shared by everything one person runs. Currently: 30 human-made tracks per 30 days, 20 hybrid or AI-assisted, 12 fully AI-generated, 40 in total, and a daily cap. A reviewer may raise a person's limit.
 
-All uploads require a creator declaration confirming Human-Sparked Creation standards. False declarations result in immediate account suspension. Deepfake vocals of real artists without consent are strictly prohibited.`
+All uploads require a creator declaration confirming Human-Sparked Creation standards. A false declaration is reviewed by a person and can lead to removal of the track or action on the account. Deepfake vocals of real artists without consent are strictly prohibited.`
   },
   {
     number: 'Article V',
@@ -71,11 +67,11 @@ All uploads require a creator declaration confirming Human-Sparked Creation stan
     title: 'Royalties and Economic Conduct',
     content: `Monetization systems shall be clear, opt-in, and fair. MHC Streaming shall maintain stream logging and reporting infrastructure sufficient to enable artist royalty calculation and PRO submission.
 
-STREAMING ROYALTIES: The per-stream rate is determined by the platform revenue pool divided by total streams per period, weighted by tier. Rates are published publicly and updated quarterly.
+STREAMING: Streaming is free for listeners. Artists are paid from direct sales of tracks and albums, tips, and monthly support, and from publishing royalties on tracks they opt in.
 
-LICENSING ROYALTIES: Artists receive 70% of net licensing fees. MHC Streaming retains 30% as a platform fee.
+ARTIST SHARE: On every payment artists keep at least 70%, and 80% on most sales. The platform share pays card fees, an operating reserve that keeps the site running, and a modest operating profit. Licensing fee splits are set out in the licensing program terms.
 
-REPORTING CYCLE: Royalty statements generated monthly, available in the artist dashboard by the 15th of the following month. Payments processed by the last business day of each month.
+PAYOUTS: Sales are held 14 days so refunds land first. Payouts are proposed, then approved by a person, with a daily limit and extra review of any sale over $200. Nothing is paid automatically.
 
 ROYALTY AUDIT RIGHTS: Artists may request an audit for any period within 24 months. One audit per artist per year at no cost.
 

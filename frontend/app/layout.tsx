@@ -9,7 +9,7 @@ import Header from './components/Header'
 
 export const metadata: Metadata = {
   title: 'MHC Streaming | Most High Creation',
-  description: 'Decentralized streaming platform with Dante-inspired realms',
+  description: 'Independent, curated streaming for human-made and honestly labeled AI music',
   icons: {
     icon: '/favicon.ico',
   },

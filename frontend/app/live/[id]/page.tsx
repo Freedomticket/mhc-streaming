@@ -172,8 +172,8 @@ export default function LiveStreamPage({ params }: { params: { id: string } }) {
               </h3>
               <div className="h-96 overflow-y-auto bg-inferno-charcoal rounded-lg p-4 mb-4">
                 <div className="text-center text-gray-400 py-8">
-                  <p>Chat coming soon!</p>
-                  <p className="text-sm mt-2">(WebSocket integration required)</p>
+                  <p>Live chat is not open yet.</p>
+                  
                 </div>
               </div>
               <input

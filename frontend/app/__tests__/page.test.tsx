@@ -14,6 +14,10 @@ jest.mock('next/image', () => ({
   },
 }))
 
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+}))
+
 jest.mock('next/link', () => ({
   __esModule: true,
   default: ({ children, href }: any) => <a href={href}>{children}</a>,
@@ -22,7 +26,7 @@ jest.mock('next/link', () => ({
 describe('HomePage Component', () => {
   it('renders the main title', () => {
     render(<HomePage />)
-    expect(screen.getByText('YOUR MUSIC. YOUR PLATFORM. YOUR FUTURE.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('YOUR MUSIC. YOUR PLATFORM. YOUR FUTURE.')
   })
 
   it('renders the hero description', () => {
@@ -32,7 +36,7 @@ describe('HomePage Component', () => {
 
   it('renders indie artist tagline in hero section', () => {
     render(<HomePage />)
-    expect(screen.getByText('For Indie Artists - A Platform for Connectivity, not Just Streams!')).toBeInTheDocument()
+    expect(screen.getByText('For Indie Artists — A Platform for Connectivity, not Just Streams')).toBeInTheDocument()
   })
 
   it('renders MOST HIGH CREATION heading', () => {
@@ -67,8 +71,8 @@ describe('HomePage Component', () => {
   it('renders features section', () => {
     render(<HomePage />)
     expect(screen.getByText('Artist-First')).toBeInTheDocument()
-    expect(screen.getByText('Decentralized')).toBeInTheDocument()
-    expect(screen.getByText('Real-Time')).toBeInTheDocument()
+    expect(screen.getByText('Independent')).toBeInTheDocument()
+    expect(screen.getByText('Honest')).toBeInTheDocument()
   })
 
   it('renders Featured Artists section', async () => {
@@ -78,10 +82,10 @@ describe('HomePage Component', () => {
     expect(screen.queryByText('Luna Eclipse')).not.toBeInTheDocument()
   })
 
-  it('renders subscription tiers section', () => {
+  it('renders ways to support section', () => {
     render(<HomePage />)
-    expect(screen.getByText('Subscription Tiers')).toBeInTheDocument()
-    expect(screen.getByText('FREE')).toBeInTheDocument()
+    expect(screen.getByText('Ways to Support Artists')).toBeInTheDocument()
+    expect(screen.getByText('Stream')).toBeInTheDocument()
   })
 
   it('renders footer', () => {
@@ -102,9 +106,9 @@ describe('HomePage Interactions', () => {
     expect(startUploadingButton.closest('a')).toHaveAttribute('href', '/register')
   })
 
-  it('navigates to browse page when clicking Learn More', () => {
+  it('navigates to browse page when clicking Discover More', () => {
     render(<HomePage />)
-    const learnMoreButton = screen.getByText('Learn More')
+    const learnMoreButton = screen.getByText('Discover More')
     expect(learnMoreButton.closest('a')).toHaveAttribute('href', '/browse')
   })
 

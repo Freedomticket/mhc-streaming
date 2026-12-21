@@ -309,11 +309,11 @@ export default function HomePage() {
           <span style={{ color:'#c9a84c' }}>CREATION</span>
         </h2>
         <p style={{ fontSize:'13px', color:'#444', letterSpacing:'3px', textTransform:'uppercase' }}>
-          Decentralized Streaming Platform
+          Independent Streaming Platform
         </p>
         <div className="mhc-divider mt-6" />
         <p style={{ fontSize:'11px', color:'#2a2a2a', letterSpacing:'2px', marginTop:'12px' }}>
-          Artist-first &nbsp;•&nbsp; Zero dependencies &nbsp;•&nbsp; Dante-inspired realms
+          Artist-first &nbsp;•&nbsp; Honestly labeled &nbsp;•&nbsp; Dante-inspired realms
         </p>
       </section>
 
@@ -321,18 +321,18 @@ export default function HomePage() {
       <section style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'1px', background:'#111' }}>
         <div className="mhc-pillar">
           <div className="mhc-pillar-eyebrow">Artist-First</div>
-          <div className="mhc-pillar-title">Fair Royalties</div>
-          <p className="mhc-pillar-text">Content ownership and revenue transparency — every stream, every cent.</p>
+          <div className="mhc-pillar-title">Plain, Fair Payments</div>
+          <p className="mhc-pillar-text">Streaming is free. Artists keep at least 70% of every payment, and every payout is approved by a person.</p>
         </div>
         <div className="mhc-pillar">
-          <div className="mhc-pillar-eyebrow">Decentralized</div>
-          <div className="mhc-pillar-title">Zero Dependencies</div>
-          <p className="mhc-pillar-text">No AWS, Firebase, or Azure. Self-hosted capable. You own the infrastructure.</p>
+          <div className="mhc-pillar-eyebrow">Independent</div>
+          <div className="mhc-pillar-title">Built to Stay Up</div>
+          <p className="mhc-pillar-text">No ad networks and no outside login. A reserve from every sale keeps the site running on its own.</p>
         </div>
         <div className="mhc-pillar">
-          <div className="mhc-pillar-eyebrow">Real-Time</div>
-          <div className="mhc-pillar-title">Live & Connected</div>
-          <p className="mhc-pillar-text">Live streaming, instant notifications, WebSocket updates across every realm.</p>
+          <div className="mhc-pillar-eyebrow">Honest</div>
+          <div className="mhc-pillar-title">Labeled and Reviewed</div>
+          <p className="mhc-pillar-text">Every track says how it was made. Illegal content is blocked, and people make the final calls.</p>
         </div>
       </section>
 
@@ -442,23 +442,24 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ── SUBSCRIPTION TIERS ── */}
+        {/* ── WAYS TO SUPPORT ── */}
         <section style={{ padding:'20px 0 80px' }}>
-          <div className="mhc-section-eyebrow">Choose Your Level</div>
-          <div className="mhc-section-title">Subscription Tiers</div>
+          <div className="mhc-section-eyebrow">No Paywall</div>
+          <div className="mhc-section-title">Ways to Support Artists</div>
           <div className="mhc-divider" style={{ marginBottom:'48px' }} />
 
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'2px', background:'#111', maxWidth:'900px', margin:'0 auto' }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))', gap:'2px', background:'#111', maxWidth:'900px', margin:'0 auto' }}>
             {[
-              { tier:'Free', color:'#444', price:'$0', period:'', features:['Basic access','SD quality','Limited uploads'], featured:false },
-              { tier:'Inferno', color:'#c0392b', price:'$9.99', period:'/mo', features:['HD streaming','50 uploads/month','Ad-free'], featured:false },
-              { tier:'Purgatorio', color:'#888', price:'$19.99', period:'/mo', features:['4K streaming','Unlimited uploads','Analytics'], featured:false },
-              { tier:'Paradiso', color:'#c9a84c', price:'$49.99', period:'/mo', features:['8K streaming','Priority support','Full suite'], featured:true },
+              { tier:'Stream', color:'#888', price:'Free', note:'Every track, for everyone', features:['No plan to buy','No ads','Labeled for how it was made'] },
+              { tier:'Buy', color:'#c0392b', price:'From $2.49', note:'Tracks and albums', features:['Artists set their own prices','Download what you buy','Artists keep 80% on most sales'] },
+              { tier:'Tip', color:'#c9a84c', price:'From $5', note:'One time', features:['Straight to the artist','Artists keep 90% on most tips'] },
+              { tier:'Support', color:'#c9a84c', price:'$5 · $10 · $20', note:'Monthly, stop any time', features:['Back an artist you love','Artists keep 85% on most plans','Cancel on My Support'] },
             ].map((s) => (
-              <div key={s.tier} className={`mhc-sub-card${s.featured ? ' mhc-sub-card-featured' : ''}`}>
+              <div key={s.tier} className="mhc-sub-card">
                 <div className="mhc-sub-tier" style={{ color: s.color }}>{s.tier}</div>
-                <div className="mhc-sub-price">{s.price}<span className="mhc-sub-period">{s.period}</span></div>
-                <div style={{ marginTop:'16px', marginBottom:'20px' }}>
+                <div className="mhc-sub-price" style={{ fontSize:'22px' }}>{s.price}</div>
+                <div className="mhc-sub-period">{s.note}</div>
+                <div style={{ marginTop:'16px' }}>
                   {s.features.map(f => (
                     <div key={f} className="mhc-sub-feature">
                       <span className="mhc-sub-check">✓</span>
@@ -466,24 +467,12 @@ export default function HomePage() {
                     </div>
                   ))}
                 </div>
-                <Link
-                  href="/register"
-                  style={{
-                    display:'block', textAlign:'center',
-                    padding:'10px', fontSize:'10px',
-                    letterSpacing:'2px', textTransform:'uppercase',
-                    textDecoration:'none', fontFamily:'Cinzel,serif',
-                    border:`1px solid ${s.color}44`,
-                    color: s.featured ? '#000' : s.color,
-                    background: s.featured ? s.color : 'transparent',
-                    transition:'all .2s',
-                  }}
-                >
-                  Get Started
-                </Link>
               </div>
             ))}
           </div>
+          <p style={{ textAlign:'center', marginTop:'24px', fontSize:'12px', color:'#555' }}>
+            <Link href="/fees" style={{ color:'#c9a84c' }}>How payments are split</Link>
+          </p>
         </section>
 
         {/* ── LICENSING ── */}
@@ -503,7 +492,7 @@ export default function HomePage() {
             &copy; 2025 Most High Creation Streaming. All rights reserved.
           </p>
           <p style={{ fontSize:'10px', color:'#1e1e1e', letterSpacing:'2px', marginTop:'6px' }}>
-            Artist-first &nbsp;•&nbsp; Decentralized &nbsp;•&nbsp; Dante-inspired
+            Artist-first &nbsp;•&nbsp; Honestly labeled &nbsp;•&nbsp; Dante-inspired
           </p>
           <div style={{ display:'flex', justifyContent:'center', gap:'24px', marginTop:'20px' }}>
             {[

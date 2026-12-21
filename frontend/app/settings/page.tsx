@@ -90,15 +90,10 @@ export default function SettingsPage() {
               className="card-inferno hover:scale-105 transition-all cursor-pointer"
             >
               <div className="text-4xl mb-4">💎</div>
-              <h3 className="text-xl font-display font-bold text-white mb-2">Subscription</h3>
+              <h3 className="text-xl font-display font-bold text-white mb-2">Support and payments</h3>
               <p className="text-sm text-purgatorio-mist">
-                Manage your subscription tier and billing
+                Streaming is free. See what you support and how payments work.
               </p>
-              <div className="mt-4">
-                <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-yellow-500 text-black">
-                  {user.subscription?.tier || user.subscriptionTier || 'FREE'}
-                </span>
-              </div>
             </Link>
 
             {/* Notifications */}
