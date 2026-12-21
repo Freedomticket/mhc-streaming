@@ -38,6 +38,7 @@ export default function AdminPage() {
         <h1 style={{ fontFamily: "'Cinzel Variable', serif", fontSize: '26px', letterSpacing: '3px', color: '#fff', marginBottom: '16px' }}>Admin</h1>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '28px' }}>
           <Link href="/admin/payouts" style={{ ...btn, textDecoration: 'none' }}>PAYOUTS</Link>
+          <Link href="/admin/licensing" style={{ ...btn, textDecoration: 'none' }}>LICENSING POOL</Link>
           <Link href="/admin/reports" style={{ ...btn, textDecoration: 'none' }}>REPORTS</Link>
           <Link href="/admin/safety" style={{ ...btn, textDecoration: 'none' }}>SAFETY</Link>
         </div>

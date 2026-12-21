@@ -113,4 +113,12 @@ Names from an earlier setup do not match this repo. Do not rename or delete thes
 - [ ] Stripe: use restricted keys; never paste keys into chat.
 
 ## Paid production-house licensing is closed on purpose
-Do NOT set `PRODUCTION_HOUSE_ENABLED` on the payment service. While it is unset, paid licensing sign-up is refused by the server and the pricing buttons say "Opening soon". It is turned on only after licensed downloads, usage records and the monthly 70% artist payout are built and have passed the checks.
+Do NOT set `PRODUCTION_HOUSE_ENABLED` on the payment service until you say go. While it is unset, paid licensing sign-up is refused by the server and the pricing buttons say "Opening soon".
+
+The licensing machinery is built and checked: licensed downloads (Basic 10 tracks a month, Pro unlimited, 200 new tracks a day for anyone, fully AI tracks excluded), usage records, and the monthly pool (70% to artists in proportion to licensed tracks, 30% to the site).
+
+One step by hand before it can work: apply the new database table. In a Render Shell on the payment service run:
+`npx prisma migrate deploy --schema=packages/database/prisma/schema.prisma`
+(this adds migration `20261221120000_license_downloads`).
+
+Monthly routine once open: `/admin/licensing`, pick the finished month, Preview, then type the exact pool amount to share. Artists are credited; payouts still need your approval at `/admin/payouts`.

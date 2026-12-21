@@ -342,7 +342,8 @@ export function createPayoutRouter(stripe: Stripe | null): Router {
     const buys = await prisma.purchase.findMany({ where: { status: 'paid' }, select: { amountCents: true, platformShareCents: true } });
     const syncs = await prisma.syncLicense.findMany({ where: { status: 'paid' }, select: { amountCents: true, platformShareCents: true } });
     const monthly = Math.max(0, parseInt(process.env.RESERVE_MONTHLY_COST_CENTS || '0', 10) || 0);
-    res.json(successResponse(reserveSummary([...buys, ...syncs], monthly)));
+    const lic = (await prisma.licenseRevenue.findMany({ select: { amount: true, platformOps: true } })).map((r: any) => ({ amountCents: r.amount, platformShareCents: r.platformOps }));
+    res.json(successResponse(reserveSummary([...buys, ...syncs, ...lic], monthly)));
   });
 
   router.get('/payouts/clawbacks', readLimiter, authenticateToken, requireAdminRole, async (_req: AuthRequest, res: Response) => {

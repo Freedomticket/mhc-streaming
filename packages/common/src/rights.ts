@@ -229,15 +229,12 @@ export interface LicenseRevenueSplit {
   artistPool: number;
 }
 
-/** 30% ops / 10% ISM / 5% governance / 5% AI / 50% artist pool. Sums exactly to amount. */
+/** 70% to the artists (shared by use, see licensing.ts), 30% platform. The ISM, governance and AI funds are retired (always 0). */
 export function splitLicenseRevenue(amountCents: number): LicenseRevenueSplit {
-  const platformOps = Math.floor(amountCents * 0.3);
-  const ismFund = Math.floor(amountCents * 0.1);
-  const governanceFund = Math.floor(amountCents * 0.05);
-  const aiFund = Math.floor(amountCents * 0.05);
-  const artistPool = amountCents - platformOps - ismFund - governanceFund - aiFund;
-  return { platformOps, ismFund, governanceFund, aiFund, artistPool };
+  const artistPool = Math.floor(amountCents * 0.7);
+  return { platformOps: amountCents - artistPool, ismFund: 0, governanceFund: 0, aiFund: 0, artistPool };
 }
+
 
 // ── Per-track sync + master licenses ─────────────────────────────────────────
 

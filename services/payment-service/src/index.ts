@@ -6,6 +6,7 @@ import Stripe from 'stripe';
 import { alert, installCrashAlerts } from '@mhc/common';
 import { createPayoutRouter, handleAccountUpdated } from './payouts';
 import { createPurchaseRouter, handlePurchasePaid, handlePurchaseRefunded } from './purchases';
+import { createLicensingRouter } from './licensing';
 import { createSupportRouter, handleSupportCheckout, handleSupportInvoicePaid, handleSupportSubscriptionChange } from './support';
 import { prisma } from '@mhc/database';
 import { successResponse, errorResponse, ERROR_CODES, HTTP_STATUS, TIER_CONFIG, authenticateToken, AuthRequest } from '@mhc/common';
@@ -54,6 +55,7 @@ app.use('/api/payments', createHybridRouter(stripe));
 app.use('/api/payments', createPurchaseRouter(stripe));
 app.use('/api/payments', createSupportRouter(stripe));
 app.use('/api/payments', createPayoutRouter(stripe));
+app.use('/api/payments', createLicensingRouter());
 
 // Get subscription tiers
 app.get('/api/payments/tiers', (req, res) => {

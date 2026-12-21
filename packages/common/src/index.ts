@@ -11,3 +11,4 @@ export * from './playlists';
 export * from './margin';
 export * from './purchases';
 export * from './alerts';
+export * from './licensing';

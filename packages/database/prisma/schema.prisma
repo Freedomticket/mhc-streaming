@@ -690,11 +690,11 @@ model LicenseRevenue {
   amount         Int // Total amount in cents
 
   // Revenue allocation (all in cents) - totals to 100%
-  platformOps    Int // 30% - infrastructure, servers, bandwidth
-  ismFund        Int // 10% - ISM priority artists only
-  governanceFund Int // 5% - DAO governance treasury
-  aiFund         Int // 5% - AI development & improvements
-  artistPool     Int // 50% - distributed to all active artists
+  platformOps    Int // 30% - platform share (card fees, reserve, operations)
+  ismFund        Int // retired, always 0 (kept so old rows and old code still work)
+  governanceFund Int // retired, always 0
+  aiFund         Int // retired, always 0
+  artistPool     Int // 70% - shared by use among the artists whose tracks were licensed
 
   // Period tracking
   periodStart  DateTime
@@ -1445,4 +1445,21 @@ model ReportEntry {
 
   @@unique([caseId, reporterId])
   @@index([reporterId])
+}
+
+// ── Production-house licensed downloads ───────────────────────────────────────
+// One row per (production house, track, month). A repeat download the same month only raises downloadCount.
+// The month's artist pool is shared in proportion to how many rows each artist has that month.
+model LicenseDownload {
+  id            String   @id @default(cuid())
+  houseUserId   String
+  trackId       String
+  artistUserId  String
+  month         DateTime // first instant of the UTC month
+  downloadCount Int      @default(1)
+  createdAt     DateTime @default(now())
+
+  @@unique([houseUserId, trackId, month])
+  @@index([month, artistUserId])
+  @@index([houseUserId, createdAt])
 }

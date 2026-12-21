@@ -9,7 +9,7 @@ import { BuyButton } from '../../components/BuyButton'
 import { SupportPanel } from '../../components/SupportPanel'
 import { ReportButton } from '../../components/ReportButton'
 import { FEES_SHORT } from '@/src/lib/fees'
-import { downloadTrack } from '@/src/lib/download'
+import { downloadTrack, licensedDownloadTrack } from '@/src/lib/download'
 
 interface TrackDetail extends TrackItem { syncLicensing: boolean; priceCents: number | null; creatorId?: string }
 interface Scope { label: string; price: number }
@@ -26,6 +26,8 @@ export default function TrackPage() {
   const [busy, setBusy] = useState(false)
   const [owned, setOwned] = useState(false)
   const [dlMsg, setDlMsg] = useState('')
+  const [planMsg, setPlanMsg] = useState('')
+  const [usage, setUsage] = useState<{ remainingThisMonth: number | null; monthlyAllowance: number | null; tracksThisMonth: number } | null>(null)
 
   useEffect(() => {
     api.get(`/api/media/tracks/${id}`).then(({ data }) => setTrack(data.track)).catch(() => setError('Track not found or unavailable.'))
@@ -43,7 +45,21 @@ export default function TrackPage() {
     if (!track?.syncLicensing || !api.isAuthenticated()) return
     api.get('/api/payments/production-house/tiers').then(({ data }) => setScopes(data.data?.syncScopes || {})).catch(() => {})
     api.get('/api/payments/production-house/status').then(({ data }) => setAccount(data.data?.status === 'active')).catch(() => {})
+    api.get('/api/media/licensed-download/usage').then(({ data }) => setUsage(data)).catch(() => {})
   }, [track])
+
+  const planDownload = async () => {
+    setPlanMsg('')
+    try {
+      await licensedDownloadTrack(id, track?.title || 'track')
+      api.get('/api/media/licensed-download/usage').then(({ data }) => setUsage(data)).catch(() => {})
+    } catch (err: any) {
+      // The file comes back as a blob, so read the server's reason from it.
+      let text = 'Download failed. Please try again.'
+      try { const b = err?.response?.data; if (b instanceof Blob) text = JSON.parse(await b.text()).error || text } catch {}
+      setPlanMsg(text)
+    }
+  }
 
   const license = async () => {
     setMsg('')
@@ -100,6 +116,11 @@ export default function TrackPage() {
               <p className="text-gray-300 text-sm">Licensing needs an active production house plan. <Link href="/#pricing" className="text-paradiso-gold">See plans</Link>.</p>
             ) : (
               <div className="space-y-4">
+                <div className="text-sm text-gray-300">
+                  <button type="button" onClick={planDownload} className="btn-inferno">Download with my plan</button>
+                  {usage && <p className="mt-2 text-gray-400">{usage.monthlyAllowance === null ? `${usage.tracksThisMonth} tracks licensed this month. Your plan has no monthly limit.` : `${usage.tracksThisMonth} of ${usage.monthlyAllowance} tracks used this month.`} Downloading a track again this month costs nothing extra.</p>}
+                  {planMsg && <p className="mt-2 text-red-400">{planMsg}</p>}
+                </div>
                 <select value={scope} onChange={(e) => setScope(e.target.value)} className="input-inferno">
                   {Object.entries(scopes).map(([k, v]) => <option key={k} value={k}>{v.label} - ${(v.price / 100).toFixed(2)}</option>)}
                 </select>
