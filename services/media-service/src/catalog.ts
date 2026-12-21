@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '@mhc/database';
 import { ownsTrack } from './entitlements';
-import { industryAiLabel, isValidId, authenticateToken, AuthRequest, validatePrice } from '@mhc/common';
+import { industryAiLabel, isValidId, authenticateToken, AuthRequest, validatePrice, alert } from '@mhc/common';
 
 // Public catalog: only ACTIVE tracks are ever listed. Nothing here needs a login.
 const readLimiter = rateLimit({
@@ -12,6 +12,8 @@ const readLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many requests. Please slow down.', code: 'RATE_LIMIT' },
 });
+
+const PRO_BURST_AT = 5;
 
 async function shape(tracks: any[]) {
   const creators = await prisma.user.findMany({
@@ -72,6 +74,28 @@ catalogRouter.patch('/:id/price', writeLimiter, authenticateToken, async (req: A
   } catch (error) {
     console.error('[catalog] price error', error);
     res.status(500).json({ error: 'Could not save the price.', code: 'SERVER_ERROR' });
+  }
+});
+
+// POST /tracks/:id/pro-registered (owner): "This track is now registered with a PRO."
+// One tap, no form, no proof, no penalty. Streaming, sales and licensing for THIS track pause right away; nothing is deleted
+// and earnings are untouched. Only an admin can release the pause, after checking the track is cleared to stream.
+catalogRouter.post('/:id/pro-registered', writeLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!isValidId(req.params.id)) return res.status(400).json({ error: 'Invalid id.', code: 'INVALID_ID' });
+    const t = await prisma.track.findUnique({ where: { id: req.params.id }, select: { id: true, userId: true, status: true, syncLicensing: true } });
+    if (!t || t.userId !== req.user!.userId) return res.status(404).json({ error: 'Track not found.', code: 'NOT_FOUND' });
+    if (t.status === 'rights_paused') return res.json({ success: true, status: 'rights_paused', message: 'This track is already paused.' });
+    const pause = t.status === 'active' || t.status === 'pending';
+    await prisma.track.update({ where: { id: t.id }, data: { proStatus: 'pro_registered', syncLicensing: false, ...(pause ? { status: 'rights_paused' } : {}) } });
+    await prisma.auditEvent.create({ data: { actorId: req.user!.userId, action: 'track.pro_registered', subjectType: 'track', subjectId: t.id, meta: { previousStatus: t.status, previousSyncLicensing: t.syncLicensing } as any } });
+    // Many in an hour is a warning sign (a rights claim, a mistake, or a mass opt-in), so the owner is told right away.
+    const recent = await prisma.auditEvent.findMany({ where: { action: 'track.pro_registered', createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } }, take: 50 });
+    if (recent.length >= PRO_BURST_AT) void alert('pro_registration_burst', 'Many tracks were marked as registered with a PRO within an hour. They are paused, not deleted. Check whether a rights claim or a mistake is behind it, and consider pausing licensing payouts.', { count: recent.length });
+    res.json({ success: true, status: pause ? 'rights_paused' : t.status, message: 'Thank you. This track is paused for now. Nothing was deleted and your earnings are untouched.' });
+  } catch (error) {
+    console.error('[catalog] pro-registered error', error);
+    res.status(500).json({ error: 'Could not pause the track. Try again.', code: 'SERVER_ERROR' });
   }
 });
 

@@ -19,3 +19,12 @@ export function finishedMonths(count = 12, now = new Date()): string[] {
   }
   return out
 }
+
+/** Finished months whose licensing money has been held long enough to share (month end + holdDays), newest first. */
+export function shareableMonths(count = 12, now = new Date(), holdDays = 30): string[] {
+  return finishedMonths(count + 2, now).filter((m) => {
+    const [y, mo] = m.split('-').map(Number)
+    const end = Date.UTC(y, mo, 1)
+    return now.getTime() >= end + holdDays * 24 * 60 * 60 * 1000
+  }).slice(0, count)
+}

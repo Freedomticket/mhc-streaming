@@ -12,6 +12,9 @@ import {
   allocatePool,
   artistPoolCents,
   licensingMonth,
+  isPoolShareable,
+  poolShareableOn,
+  LICENSING,
   monthLabel,
   parseMonth,
   alert,
@@ -22,6 +25,7 @@ import { audit, flagIfLarge, peopleById } from './payouts';
  * Monthly artist pool for production-house licensing.
  *
  *  - 70% of what production houses paid goes to artists, shared by how many of each artist's tracks were licensed that month.
+ *  - A month can only be shared 30 days after it ends (held in case a rights claim arrives).
  *  - NOTHING RUNS ON ITS OWN. An admin previews a finished month, then confirms by typing the exact pool amount.
  *  - Each artist's share becomes an ordinary paid credit, so the same rules apply as for a sale: 14-day hold, a person
  *    approves every payout, the 24-hour cap, big amounts flagged, and an account under safety review is not paid.
@@ -55,7 +59,8 @@ export function createLicensingRouter(): Router {
       const who = await peopleById(p.allocation.map((a) => a.artistId));
       res.json(successResponse({
         month: monthLabel(month),
-        finished: month < licensingMonth(new Date()),
+        finished: isPoolShareable(month, new Date()),
+        shareableOn: poolShareableOn(month).toISOString(),
         alreadyShared: !!done,
         totalPaidCents: p.totalPaidCents,
         poolCents: p.poolCents,
@@ -73,8 +78,8 @@ export function createLicensingRouter(): Router {
   router.post('/licensing/distribute', writeLimiter, authenticateToken, requireAdminRole, async (req: AuthRequest, res: Response) => {
     const month = parseMonth(req.body?.month);
     if (!month) return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'month must look like 2026-12' }));
-    if (month >= licensingMonth(new Date())) {
-      return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'Only a finished month can be shared.' }));
+    if (!isPoolShareable(month, new Date())) {
+      return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: `This month cannot be shared until ${poolShareableOn(month).toISOString().slice(0, 10)}. Licensing money is held for ${LICENSING.HOLD_DAYS} days after the month ends, in case a rights claim arrives.` }));
     }
     const label = monthLabel(month);
     try {

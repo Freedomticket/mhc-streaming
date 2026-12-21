@@ -102,8 +102,18 @@ export default function ReleasesPage() {
                   <div><div style={{ fontSize: '14px' }}>{t.title}</div><div style={{ fontSize: '10px', color: '#555', letterSpacing: '2px', textTransform: 'uppercase' }}>{t.status}</div></div>
                   {t.status === 'active' ? (
                     <PriceEditor initial={t.priceCents} placeholder="2.49 min" onSave={(c) => run(() => api.patch(`/api/media/tracks/${t.id}/price`, { priceCents: c }))} />
-                  ) : <span style={{ color: '#555', fontSize: '11px' }}>Can be priced once it is published</span>}
+                  ) : t.status === 'rights_paused' ? <span style={{ color: '#c9a84c', fontSize: '11px' }}>Paused: registered with a PRO. Contact us when it is cleared to stream.</span>
+                  : <span style={{ color: '#555', fontSize: '11px' }}>Can be priced once it is published</span>}
                 </div>
+                {(t.status === 'active' || t.status === 'pending') && (
+                  <div style={{ marginTop: '8px', fontSize: '11px', color: '#666' }}>
+                    Did this track get registered with a PRO (ASCAP, BMI, SESAC)?{' '}
+                    <button type="button" style={small} onClick={() => { if (window.confirm('Pause this track? Streaming and sales stop for it, nothing is deleted, and your earnings are untouched.')) run(() => api.post(`/api/media/tracks/${t.id}/pro-registered`, {})) }}>
+                      This track is now registered with a PRO
+                    </button>
+                    {' '}No penalty. It just pauses this one track until we confirm it is cleared.
+                  </div>
+                )}
               </div>
             ))}
 

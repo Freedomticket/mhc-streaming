@@ -11,6 +11,8 @@ export const LICENSING = {
   ARTIST_SHARE: 0.7,
   BASIC_MONTHLY_TRACKS: 10,
   DAILY_NEW_TRACK_CAP: 200,
+  // Licensing money is held this many days after a month ends before it can be shared, so a late rights claim can still be settled from it.
+  HOLD_DAYS: 30,
 } as const;
 
 /** Tracks a plan may license in a calendar month. null = no monthly limit. */
@@ -89,4 +91,14 @@ export function allocatePool(poolCents: number, weights: { artistId: string; wei
     if (left > 0) { r.cents += 1; left -= 1; }
   });
   return rows.filter((r) => r.cents > 0).map((r) => ({ artistId: r.artistId, cents: r.cents }));
+}
+
+/** The first instant a month's pool may be shared: the month's end plus the hold. */
+export function poolShareableOn(month: Date): Date {
+  const end = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
+  return new Date(end.getTime() + LICENSING.HOLD_DAYS * 24 * 60 * 60 * 1000);
+}
+
+export function isPoolShareable(month: Date, now: Date): boolean {
+  return now.getTime() >= poolShareableOn(month).getTime();
 }

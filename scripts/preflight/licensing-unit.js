@@ -53,5 +53,12 @@ ok('no account beats everything', d({ accountStatus: 'pending', aiStatus: 'ai_ge
 ok('parseMonth good', parseMonth('2026-12').toISOString() === '2026-12-01T00:00:00.000Z');
 for (const bad of ['2026-13', '2026-00', '26-12', '2026-1', '', null, undefined, 5, '2026-12-01', '2026/12']) ok('parseMonth rejects ' + String(bad), parseMonth(bad) === null);
 ok('licensingMonth + label', monthLabel(licensingMonth(new Date('2026-12-31T23:59:59Z'))) === '2026-12' && monthLabel(licensingMonth(new Date('2027-01-01T00:00:00Z'))) === '2027-01');
+// 30-day hold after a month ends
+const C = require(require.resolve('@mhc/common', { paths: [process.env.ROOT || process.cwd(), (process.env.ROOT || process.cwd()) + '/packages/common'] }));
+ok('hold: shareable date is month end plus 30 days', C.poolShareableOn(parseMonth('2026-11')).toISOString() === '2026-12-31T00:00:00.000Z');
+ok('hold: not shareable the day before', C.isPoolShareable(parseMonth('2026-11'), new Date('2026-12-30T23:59:59Z')) === false);
+ok('hold: shareable at the moment it ends', C.isPoolShareable(parseMonth('2026-11'), new Date('2026-12-31T00:00:00Z')) === true);
+ok('hold: the running month is never shareable', C.isPoolShareable(parseMonth('2026-12'), new Date('2026-12-21T00:00:00Z')) === false);
+ok('hold: year end', C.poolShareableOn(parseMonth('2026-12')).toISOString() === '2027-01-31T00:00:00.000Z');
 console.log('licensing-unit fails=', fails);
 process.exit(fails ? 1 : 0);

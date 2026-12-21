@@ -15,7 +15,7 @@ let fails = 0; const ok = (n, c) => { if (!c) { fails++; console.log('FAIL', n);
 // money helpers, compiled straight from the frontend source
 const src = fs.readFileSync(path.join(ROOT, 'frontend/src/lib/money.ts'), 'utf8');
 const m = { exports: {} }; new Function('module', 'exports', ts.transpileModule(src, { compilerOptions: { module: 'commonjs', target: 'es2019' } }).outputText)(m, m.exports);
-const { parseDollarsToCents, finishedMonths, dollarsText } = m.exports;
+const { parseDollarsToCents, finishedMonths, dollarsText, shareableMonths } = m.exports;
 ok('dollars parse: whole', parseDollarsToCents('123') === 12300);
 ok('dollars parse: cents', parseDollarsToCents('123.45') === 12345 && parseDollarsToCents('$1,234.5') === 123450 && parseDollarsToCents('0.07') === 7);
 ok('dollars parse: refuses junk', ['', 'abc', '12.345', '-5', '1e3', '12,34', '$', '1.2.3', ' ', '99999999999'].every((x) => parseDollarsToCents(x) === null));
@@ -23,6 +23,10 @@ ok('dollars text', dollarsText(12345) === '$123.45' && dollarsText(5) === '$0.05
 const fm = finishedMonths(3, new Date(Date.UTC(2026, 0, 15)));
 ok('finished months run back from last month, across the year end', fm.join() === '2025-12,2025-11,2025-10');
 ok('finished months never include the current month', !finishedMonths(12, new Date(Date.UTC(2026, 5, 1))).includes('2026-06'));
+
+const sm = shareableMonths(3, new Date(Date.UTC(2026, 11, 21)));
+ok('dropdown: only months held 30 days (on Dec 21 the newest is October)', sm.join() === '2026-10,2026-09,2026-08');
+ok('dropdown: a month appears the moment its hold ends', shareableMonths(1, new Date(Date.UTC(2026, 11, 31)))[0] === '2026-11' && shareableMonths(1, new Date(Date.UTC(2026, 11, 30)))[0] === '2026-10');
 
 // nobody is ever asked to think in cents
 const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['node_modules', '.next', 'dist', '__tests__'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p, out); else if (/\.(tsx|ts)$/.test(e.name)) out.push(p); } return out; };

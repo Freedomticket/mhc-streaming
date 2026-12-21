@@ -57,7 +57,9 @@ const sA = A.listen(0), sB = B.listen(0);
 const now = new Date();
 const thisMonth = common.licensingMonth(now);
 const addMonths = (d, n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
+// Pool money is held 30 days after a month ends, so the months shared in these tests are old enough.
+const prev = addMonths(thisMonth, -3), prev2 = addMonths(thisMonth, -4);
+const lastMonth = addMonths(thisMonth, -1);
 
 (async () => {
   const ba = 'http://127.0.0.1:' + sA.address().port, bb = 'http://127.0.0.1:' + sB.address().port;
@@ -85,6 +87,8 @@ const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
   ok('unknown track', (await dl('doesNotExist1', 'houseBasic')).s === 404);
   ok('fully AI track refused', (await dl('trackAI001', 'housePro01')).s === 404);
   ok('track not opted in refused', (await dl('trackOPT01', 'housePro01')).s === 404);
+  mkTrack('trackPAU01', 'artistAA1', { status: 'rights_paused' });
+  ok('paused (PRO-registered) track refused', (await dl('trackPAU01', 'housePro01')).s === 404);
   ok('removed track refused', (await dl('trackOFF01', 'housePro01')).s === 404);
   ok('refused downloads leave no record', T.licenseDownload.length === 0);
 
@@ -152,6 +156,15 @@ const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
   ok('distribute: must type the exact amount', (await dist({ month: label })).s === 400 && (await dist({ month: label, confirmPoolCents: poolWant + 1 })).s === 400 && (await dist({ month: label, confirmPoolCents: String(poolWant) })).s === 400);
   ok('refused attempts changed nothing', T.purchase.length === 0 && T.licenseRevenue.every((x) => !x.processed));
 
+  // money is held for 30 days after a month ends (in case a rights claim arrives)
+  T.licenseRevenue.push({ id: 'revHold', amount: 10000, billingMonth: lastMonth, processed: false });
+  const heldPreview = (await get(bb, '/pay/licensing/preview?month=' + common.monthLabel(lastMonth), ADMIN, 'ADMIN')).j.data;
+  ok('hold: last month is not shareable yet and says when', heldPreview.finished === false && new Date(heldPreview.shareableOn).getTime() > Date.now());
+  r = await dist({ month: common.monthLabel(lastMonth), confirmPoolCents: 7000 });
+  ok('hold: sharing last month is refused with the date', r.s === 400 && /cannot be shared until/.test(r.j.error ? r.j.error.message || '' : JSON.stringify(r.j)));
+  ok('hold: refused attempt changed nothing', T.licenseRevenue.find((x) => x.id === 'revHold').processed === false && T.purchase.length === 0);
+  T.licenseRevenue = T.licenseRevenue.filter((x) => x.id !== 'revHold');
+
   r = await dist({ month: label, confirmPoolCents: poolWant });
   ok('distribute: works', r.s === 200 && r.j.data.distributed === true && r.j.data.artists === 2 && r.j.data.poolCents === poolWant);
   const credits = T.purchase.filter((p) => p.kind === 'license_pool');
@@ -185,7 +198,7 @@ const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
   ok('revenue of a later month is untouched', T.licenseRevenue.find((x) => x.id === 'rev4').processed === false);
 
   // two admins at once: the money is shared only once
-  const prev3 = addMonths(thisMonth, -3); const m3 = common.monthLabel(prev3);
+  const prev3 = addMonths(thisMonth, -5); const m3 = common.monthLabel(prev3);
   T.licenseRevenue.push({ id: 'rev5', amount: 20000, billingMonth: prev3, processed: false });
   T.licenseDownload.push({ id: 'dz', houseUserId: 'h9', trackId: 'tZ', artistUserId: 'artistDD4', month: prev3, downloadCount: 1, createdAt: new Date() });
   const both = await Promise.all([dist({ month: m3, confirmPoolCents: 14000 }), dist({ month: m3, confirmPoolCents: 14000 })]);
@@ -193,7 +206,7 @@ const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
   ok('double click: the other got a clear refusal', both.filter((x) => x.s === 200).length >= 1 && both.every((x) => [200, 409].includes(x.s)));
 
   // revenue changes under the admin's feet (another run claims one payment): nothing is shared, nothing is stuck
-  const prev4 = addMonths(thisMonth, -4); const m4 = common.monthLabel(prev4);
+  const prev4 = addMonths(thisMonth, -6); const m4 = common.monthLabel(prev4);
   T.licenseRevenue.push({ id: 'rev6', amount: 10000, billingMonth: prev4, processed: false }, { id: 'rev7', amount: 10000, billingMonth: prev4, processed: false });
   T.licenseDownload.push({ id: 'dy', houseUserId: 'h9', trackId: 'tY', artistUserId: 'artistEE5', month: prev4, downloadCount: 1, createdAt: new Date() });
   const realUM = prismaFake.licenseRevenue.updateMany; let tripped = false;

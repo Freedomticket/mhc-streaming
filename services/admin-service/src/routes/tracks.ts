@@ -3,7 +3,7 @@ import { prisma } from '@mhc/database';
 import { HTTP_STATUS, successResponse, errorResponse, ERROR_CODES, PRO_STATUSES } from '@mhc/common';
 
 const router = Router();
-const STATUSES = ['pending', 'active', 'rejected', 'removed'] as const;
+const STATUSES = ['pending', 'active', 'rejected', 'removed', 'rights_paused'] as const;
 
 /**
  * GET /api/admin/tracks?status=pending&page=1&limit=20
