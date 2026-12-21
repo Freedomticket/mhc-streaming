@@ -68,7 +68,7 @@ Names from an earlier setup do not match this repo. Do not rename or delete thes
 - [ ] You will be emailed for: failed payout, payment amount mismatch, Stripe webhook failure, refund after an artist was paid, Stripe not configured when someone tries to pay, locked accounts, signup spikes, uncaught crashes, and uploads going to temporary storage.
 
 ## 5. Media service (uploads): important
-- [ ] Open the service, **Disks**, Add Disk: name `uploads`, mount path `/var/data`, size 10 GB to start (can grow, cannot shrink).
+- [ ] FIRST, before setting `UPLOAD_DIR`: open the service, **Disks**, Add Disk: name `uploads`, mount path `/var/data`, size 10 GB to start (can grow, cannot shrink). If `UPLOAD_DIR` is set before the disk exists, the service stops at start with a message saying so.
 - [ ] Environment: `UPLOAD_DIR` = `/var/data/uploads`.
 - [ ] Without this, every uploaded song is deleted at the next deploy (the logs print a WARNING when this is wrong).
 - [ ] A disk means this service runs as one copy only. That is fine for now.

@@ -55,7 +55,13 @@ if (process.env.NODE_ENV === 'production' && UPLOAD_DIR.startsWith('/tmp')) {
   void alert('upload_dir_ephemeral', 'Uploads are being saved to temporary storage and WILL be lost on the next deploy. Attach a Render disk and set UPLOAD_DIR.', { uploadDir: UPLOAD_DIR });
 }
 if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  try {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  } catch (e: any) {
+    // Stop on purpose: quietly saving somewhere else would lose every upload at the next deploy.
+    console.error(`[media] Cannot create the uploads folder ${UPLOAD_DIR} (${e?.code || 'error'}). In Render: open this service, click Disks, Add Disk with mount path equal to the start of UPLOAD_DIR (for example /var/data), then redeploy.`);
+    process.exit(1);
+  }
 }
 
 // Multer — disk storage
