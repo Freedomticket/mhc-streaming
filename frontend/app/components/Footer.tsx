@@ -16,7 +16,7 @@ export default function Footer() {
             </div>
             <p className="text-xs text-gray-600 leading-relaxed">
               Human-sparked. Sovereign-protected.<br />
-              Artist-first music &amp; video platform.
+              Built by artists, for artists.
             </p>
           </div>
 

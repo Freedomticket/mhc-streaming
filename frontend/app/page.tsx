@@ -441,7 +441,7 @@ export default function HomePage() {
 
         {/* ── WHY ARTISTS ARE MOVING HERE ── */}
         <section style={{ padding:'20px 0 60px' }}>
-          <div className="mhc-section-eyebrow">Built For Artists</div>
+          <div className="mhc-section-eyebrow">Built By Artists, For Artists</div>
           <div className="mhc-section-title">Why Artists Are Moving Here</div>
           <div className="mhc-divider" style={{ marginBottom:'24px' }} />
           <p style={{ textAlign:'center', color:'#888', maxWidth:'640px', margin:'0 auto 40px', lineHeight:1.7, fontSize:'15px' }}>
