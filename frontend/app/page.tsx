@@ -532,10 +532,6 @@ export default function HomePage() {
               onMouseOver={e=>(e.currentTarget.style.color='#888')}
               onMouseOut={e=>(e.currentTarget.style.color='#444')}
             >Browse Content</Link>
-            <Link href="/discover" style={{ fontSize:'11px', color:'#c9a84c', letterSpacing:'2px', textTransform:'uppercase', textDecoration:'none', padding:'12px 0', transition:'color .2s', fontFamily:'Cinzel,serif' }}
-              onMouseOver={e=>(e.currentTarget.style.color='#fff')}
-              onMouseOut={e=>(e.currentTarget.style.color='#c9a84c')}
-            >Discover Artists</Link>
           </div>
         </section>
 

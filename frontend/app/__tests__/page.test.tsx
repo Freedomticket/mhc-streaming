@@ -124,12 +124,6 @@ describe('HomePage Interactions', () => {
     expect(browseButton.closest('a')).toHaveAttribute('href', '/browse')
   })
 
-  it('navigates to discover when clicking Discover Artists', () => {
-    render(<HomePage />)
-    const discoverButton = screen.getByText('Discover Artists')
-    expect(discoverButton.closest('a')).toHaveAttribute('href', '/discover')
-  })
-
   it('realm cards link to gallery page', () => {
     render(<HomePage />)
     const realmLinks = screen.getAllByText('INFERNO')[0].closest('a')

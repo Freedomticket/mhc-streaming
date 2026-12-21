@@ -115,7 +115,6 @@ model User {
   dailyUploadOverride   Int?
 
   // Social auth
-  googleId  String? @unique
   twitterId String? @unique
   discordId String? @unique
 
