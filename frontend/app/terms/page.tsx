@@ -137,14 +137,14 @@ export default function TermsOfServicePage() {
             <div className="text-gray-300 leading-relaxed space-y-3">
               <p>Artists may opt individual tracks into Sovereign Sound Vault Publishing LLC&apos;s publishing administration program. By opting in, you agree to:</p>
               <List items={[
-                <span key="a">A <strong className="text-paradiso-gold">15% administration fee</strong> on royalties collected on your behalf</span>,
-                'Registration of opted-in tracks with your designated PRO (ASCAP, BMI, or SESAC)',
+                <span key="a">A <strong className="text-paradiso-gold">15% administration fee</strong> on sync licensing income we bring in for your opted-in tracks</span>,
+                'Your own registrations stay yours: we do not register tracks with any PRO (ASCAP, BMI, or SESAC) on your behalf',
                 'Sovereign Sound Vault Publishing LLC pitching your music for sync licensing opportunities',
               ]} />
               <div className="bg-black/60 rounded-lg p-4 flex items-center justify-between">
                 <span className="text-gray-400">You keep</span>
                 <span className="text-3xl font-display font-bold text-paradiso-gold">85%</span>
-                <span className="text-gray-400">of all royalties generated</span>
+                <span className="text-gray-400">of that sync licensing income</span>
               </div>
               <p className="text-gray-400 text-sm">
                 You retain <strong className="text-white">100% ownership</strong> of your masters and writer&apos;s share at all times. Opt-in is

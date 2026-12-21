@@ -82,9 +82,9 @@ Financial practices shall not exploit artists, audiences, or stewards. No econom
     title: 'Sovereign Sound Vault Publishing LLC',
     content: `MHC Streaming operates Sovereign Sound Vault Publishing LLC — an artist-first publishing administration company built to return money and power to creators.
 
-WHAT WE DO: When an artist opts in, Sovereign Sound Vault Publishing LLC will register their songs with their Performing Rights Organization (ASCAP, BMI, or SESAC), pitch their music for sync licensing opportunities — TV, film, commercials, video games, and more — collect and distribute performance and sync royalties directly to the artist, and advocate for their music in spaces most independent artists never reach.
+WHAT WE DO: When an artist opts in a track, Sovereign Sound Vault Publishing LLC pitches that music for sync licensing opportunities — TV, film, commercials, video games, and more — and advocates for it in spaces most independent artists never reach. We do not register songs with any performing rights organization and we do not collect performance or mechanical royalties. Any such registration is the artist's own choice and the artist's own business.
 
-THE DEAL: Sovereign Sound Vault Publishing LLC operates on a 15% administration fee. Artists keep 85% of all royalties generated — including sync fees, performance royalties, and mechanical royalties. Artists retain 100% ownership of their masters and their writer's share. We never take ownership of your music.
+THE DEAL: Sovereign Sound Vault Publishing LLC operates on a 15% administration fee. Artists keep 85% of the sync licensing income we bring in for their opted-in tracks. Artists retain 100% ownership of their masters and their writer's share. We never take ownership of your music.
 
 We only earn when you earn. That is the MHC way.
 

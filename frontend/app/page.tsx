@@ -439,6 +439,36 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ── WHY ARTISTS ARE MOVING HERE ── */}
+        <section style={{ padding:'20px 0 60px' }}>
+          <div className="mhc-section-eyebrow">Built For Artists</div>
+          <div className="mhc-section-title">Why Artists Are Moving Here</div>
+          <div className="mhc-divider" style={{ marginBottom:'24px' }} />
+          <p style={{ textAlign:'center', color:'#888', maxWidth:'640px', margin:'0 auto 40px', lineHeight:1.7, fontSize:'15px' }}>
+            Demonetized, buried, or paid in pennies somewhere else? Here is what is different, in plain words.
+          </p>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(260px, 1fr))', gap:'2px', background:'#111', maxWidth:'1000px', margin:'0 auto' }}>
+            {[
+              { title:'You keep most of it', body:'Artists keep at least 70% of every payment: 80% on most sales, 90% on most tips, 85% on most monthly support. The split is shown on every button before anyone pays.' },
+              { title:'AI music, honestly labeled', body:'Human, hybrid and AI-assisted work all have a home when it is labeled for how it was made. Fully AI tracks have monthly limits and stay out of licensing.' },
+              { title:'A person approves every payout', body:'Nothing is paid out automatically. Earnings are held 14 days, a person approves each payout, and bigger amounts get a second look.' },
+              { title:'No automatic bans', body:'Reports are read by a person. A pile of reports never removes a track by itself, and every decision has a reason on record and a way to appeal.' },
+              { title:'Your music stays yours', body:'You keep 100% of your masters and your writer\u2019s share. Your own registrations stay your business.' },
+              { title:'Independent and built to last', body:'No ads and no paywall for listeners. The site is run so it stays up and independent, whatever happens elsewhere.' },
+            ].map((c) => (
+              <div key={c.title} className="mhc-sub-card" style={{ textAlign:'left' }}>
+                <div className="mhc-sub-tier" style={{ color:'#c9a84c' }}>{c.title}</div>
+                <p style={{ marginTop:'12px', color:'#999', fontSize:'14px', lineHeight:1.7 }}>{c.body}</p>
+              </div>
+            ))}
+          </div>
+          <p style={{ textAlign:'center', marginTop:'28px', fontSize:'13px' }}>
+            <Link href="/apply" style={{ color:'#c9a84c' }}>Apply to join</Link>
+            <span style={{ color:'#555' }}> · </span>
+            <Link href="/charter" style={{ color:'#888' }}>Read the Charter</Link>
+          </p>
+        </section>
+
         {/* ── WAYS TO SUPPORT ── */}
         <section style={{ padding:'20px 0 80px' }}>
           <div className="mhc-section-eyebrow">No Paywall</div>

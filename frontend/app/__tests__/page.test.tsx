@@ -88,6 +88,13 @@ describe('HomePage Component', () => {
     expect(screen.getByText('Stream')).toBeInTheDocument()
   })
 
+  it('renders the why-artists-are-moving-here section', () => {
+    render(<HomePage />)
+    expect(screen.getByText('Why Artists Are Moving Here')).toBeInTheDocument()
+    expect(screen.getByText('A person approves every payout')).toBeInTheDocument()
+    expect(screen.getByText('No automatic bans')).toBeInTheDocument()
+  })
+
   it('renders licensing pricing component', () => {
     render(<HomePage />)
     expect(screen.getByText('One Stop Shop Licensing')).toBeInTheDocument()
