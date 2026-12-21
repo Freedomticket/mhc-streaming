@@ -45,9 +45,6 @@ export default function HomePage() {
         @keyframes mhc-pulse-gold {
           0%,100%{opacity:.5} 50%{opacity:1}
         }
-        @keyframes mhc-fadeInOut {
-          0%,100%{opacity:.08} 50%{opacity:.2}
-        }
         @keyframes mhc-cardReveal {
           0%{opacity:0; transform:translateY(16px)}
           100%{opacity:1; transform:translateY(0)}
@@ -345,7 +342,7 @@ export default function HomePage() {
           <div className="mhc-divider" style={{ marginBottom:'8px' }} />
           <div className="mhc-section-sub">Explore Dante&apos;s three realms and find your creative home</div>
 
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'2px', background:'#111', maxWidth:'1100px', margin:'0 auto' }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'2px', background:'#111', animation:'mhc-fadeInOut 7s ease-in-out infinite', maxWidth:'1100px', margin:'0 auto' }}>
             {[
               { name:'INFERNO', img:'/images/img1.webp', desc:'Realm of passion and raw creation', tags:['Dark Mode','Fire FX'], realm:'INFERNO' as Realm },
               { name:'PURGATORIO', img:'/images/img10.webp', desc:'Realm of transformation and growth', tags:['Gradient','Mist FX'], realm:'PURGATORIO' as Realm },
@@ -404,7 +401,7 @@ export default function HomePage() {
               position:'absolute', inset:0, pointerEvents:'none',
               backgroundImage:"url('/images/img7.webp')",
               backgroundSize:'cover', backgroundPosition:'center',
-              opacity:.06, animation:'mhc-fadeInOut 8s ease-in-out infinite'
+              opacity:.12
             }}
           />
           <div style={{ position:'relative', zIndex:1 }}>
@@ -413,7 +410,7 @@ export default function HomePage() {
             <div className="mhc-divider" style={{ marginBottom:'8px' }} />
             <div className="mhc-section-sub">Discover creators across the three realms</div>
 
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'2px', background:'#111' }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'2px', background:'#111', animation:'mhc-fadeInOut 7s ease-in-out infinite' }}>
               {(artists || []).map((artist) => {
                 const realmType = (artist.theme || 'INFERNO').toLowerCase() as 'inferno' | 'purgatorio' | 'paradiso'
                 return (
@@ -489,43 +486,6 @@ export default function HomePage() {
         {/* ── LICENSING ── */}
         <LicensingPricing />
       </div>
-
-      {/* ── FOOTER ── */}
-      <footer style={{ borderTop:'1px solid #0f0f0f', padding:'48px 32px', marginTop:'80px' }}>
-        <div style={{ textAlign:'center' }}>
-          <div
-            className="mhc-font-display"
-            style={{ fontSize:'11px', color:'#c9a84c', letterSpacing:'4px', marginBottom:'12px' }}
-          >
-            MHC • STREAMING
-          </div>
-          <p style={{ fontSize:'11px', color:'#2a2a2a', letterSpacing:'1px' }}>
-            &copy; 2025 Most High Creation Streaming. All rights reserved.
-          </p>
-          <p style={{ fontSize:'10px', color:'#1e1e1e', letterSpacing:'2px', marginTop:'6px' }}>
-            Artist-first &nbsp;•&nbsp; Decentralized &nbsp;•&nbsp; Dante-inspired
-          </p>
-          <div style={{ display:'flex', justifyContent:'center', gap:'24px', marginTop:'20px' }}>
-            {[
-              { href:'/apply', label:'For Creators' },
-              { href:'/fees', label:'How Payments Are Split' },
-              { href:'/terms', label:'Terms of Service' },
-              { href:'/privacy', label:'Privacy Policy' },
-              { href:'mailto:support@mhclicensing.com', label:'Contact Support' },
-            ].map(l => (
-              <Link
-                key={l.href}
-                href={l.href}
-                style={{ fontSize:'10px', color:'#3a3a3a', letterSpacing:'2px', textTransform:'uppercase', textDecoration:'none', fontFamily:'Cinzel,serif', transition:'color .2s' }}
-                onMouseOver={e=>(e.currentTarget.style.color='#c9a84c')}
-                onMouseOut={e=>(e.currentTarget.style.color='#3a3a3a')}
-              >
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </footer>
     </main>
   )
 }

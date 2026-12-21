@@ -321,3 +321,10 @@
     background-position: 100% 0;
   }
 }
+
+@keyframes mhc-fadeInOut {
+  0%, 30% { opacity: 1; }
+  50%, 60% { opacity: 0.15; }
+  80%, 100% { opacity: 1; }
+}
+
