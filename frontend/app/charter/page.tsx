@@ -73,7 +73,7 @@ ARTIST SHARE: On every payment artists keep at least 70%, and 80% on most sales.
 
 PAYOUTS: Sales are held 14 days so refunds land first. Payouts are proposed, then approved by a person, with a daily limit and extra review of any sale over $200. Nothing is paid automatically.
 
-ROYALTY AUDIT RIGHTS: Artists may request an audit for any period within 24 months. One audit per artist per year at no cost.
+ROYALTY AUDIT RIGHTS: Formal royalty audit rights begin once the platform's total lifetime sales reach $50,000. Until then, every artist can see their own earnings and the full split on each sale, and can ask us about any payment at any time. From that point, artists may request an audit for any period within 24 months, one audit per artist per year at no cost.
 
 Financial practices shall not exploit artists, audiences, or stewards. No economic incentive shall override legality or safety.`
   },
