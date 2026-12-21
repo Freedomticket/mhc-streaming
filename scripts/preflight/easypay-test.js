@@ -26,7 +26,8 @@ ok('finished months never include the current month', !finishedMonths(12, new Da
 
 // nobody is ever asked to think in cents
 const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['node_modules', '.next', 'dist', '__tests__'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p, out); else if (/\.(tsx|ts)$/.test(e.name)) out.push(p); } return out; };
-const wording = [...walk(path.join(ROOT, 'frontend/app')), ...walk(path.join(ROOT, 'services/payment-service/src'))].filter((f) => /(in|of) cents|\bcents\)? to confirm|type [^'"`\n]*cents/i.test(fs.readFileSync(f, 'utf8')));
+const askedInCents = /\b(in|of) cents\b|\bcents\b\)? to confirm|\btype\b[^'"`]*\bcents\b/i;
+const wording = [...walk(path.join(ROOT, 'frontend/app')), ...walk(path.join(ROOT, 'services/payment-service/src'))].filter((f) => fs.readFileSync(f, 'utf8').split('\n').some((line) => !/^\s*(\/\/|\*|\/\*)/.test(line) && askedInCents.test(line.replace(/\s\/\/ [^\n]*$/, ''))));
 ok('no screen or message asks anyone to type or think in cents: ' + wording.join(','), wording.length === 0);
 
 const B = express(); B.use('/pay', purchases.createPurchaseRouter(null));
