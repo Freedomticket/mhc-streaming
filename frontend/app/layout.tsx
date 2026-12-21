@@ -6,6 +6,7 @@ import '@fontsource/eb-garamond/400-italic.css'
 import './globals.css'
 import type { Metadata } from 'next'
 import Header from './components/Header'
+import Footer from './components/Footer'
 
 export const metadata: Metadata = {
   title: 'MHC Streaming | Most High Creation',
@@ -22,9 +23,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-infernoDark text-white antialiased font-inter">
+      <body className="min-h-screen bg-infernoDark text-white antialiased font-inter flex flex-col">
         <Header />
-        {children}
+        <main className="flex-1">
+          {children}
+        </main>
+        <Footer />
       </body>
     </html>
   )

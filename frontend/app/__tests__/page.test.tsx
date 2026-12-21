@@ -88,11 +88,6 @@ describe('HomePage Component', () => {
     expect(screen.getByText('Stream')).toBeInTheDocument()
   })
 
-  it('renders footer', () => {
-    render(<HomePage />)
-    expect(screen.getByText(/© 2025 Most High Creation Streaming/i)).toBeInTheDocument()
-  })
-
   it('renders licensing pricing component', () => {
     render(<HomePage />)
     expect(screen.getByText('One Stop Shop Licensing')).toBeInTheDocument()
