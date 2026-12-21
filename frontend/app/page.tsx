@@ -4,13 +4,21 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import LicensingPricing from '../components/LicensingPricing'
+import { api } from '@/src/lib/api'
 
 type Realm = 'INFERNO' | 'PURGATORIO' | 'PARADISO'
+interface FeaturedArtist { id: string; name: string; slug: string; bio: string | null; theme: string }
 
 export default function HomePage() {
   const [selectedRealm, setSelectedRealm] = useState<Realm | null>(null)
   const [showQuote, setShowQuote] = useState(true)
   const [showVideo, setShowVideo] = useState(false)
+  const [artists, setArtists] = useState<FeaturedArtist[] | null>(null)
+
+  // Real artists only: the ones an admin has made public and put on the front page.
+  useEffect(() => {
+    api.get('/api/media/artists').then(({ data }) => setArtists(data.artists || [])).catch(() => setArtists([]))
+  }, [])
 
   useEffect(() => {
     const quoteTimer = setTimeout(() => setShowQuote(false), 10000)
@@ -21,154 +29,8 @@ export default function HomePage() {
     }
   }, [])
 
-  const artists = [
-    {
-      name: 'Luna Eclipse',
-      title: 'Composer & Producer',
-      realm: 'Inferno',
-      followers: '15.2K',
-      streams: '2.4M',
-      realmType: 'inferno' as const,
-    },
-    {
-      name: 'Rising Soul',
-      title: 'Singer-Songwriter',
-      realm: 'Purgatorio',
-      followers: '9.8K',
-      streams: '1.1M',
-      realmType: 'purgatorio' as const,
-    },
-    {
-      name: 'Celestial Voices',
-      title: 'Vocal Ensemble',
-      realm: 'Paradiso',
-      followers: '12.5K',
-      streams: '3.2M',
-      realmType: 'paradiso' as const,
-    },
-    {
-      name: 'The Void',
-      title: 'Electronic Artist',
-      realm: 'Inferno',
-      followers: '8.3K',
-      streams: '850K',
-      realmType: 'inferno' as const,
-    },
-    {
-      name: 'Green Spirit',
-      title: 'Folk Musician',
-      realm: 'Purgatorio',
-      followers: '6.7K',
-      streams: '650K',
-      realmType: 'purgatorio' as const,
-    },
-    {
-      name: 'Color Masters',
-      title: 'DJ & Producer',
-      realm: 'Paradiso',
-      followers: '11.2K',
-      streams: '2.1M',
-      realmType: 'paradiso' as const,
-    },
-  ]
 
-  const realmConfig = {
-    inferno: {
-      accent: '#c0392b',
-      accentHover: '#e74c3c',
-      badge: 'mhc-badge-inferno',
-      follow: 'mhc-btn-follow-inferno',
-      border: 'mhc-card-inferno',
-      icon: (
-        <svg width="48" height="48" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="#1a0500" stroke="#c0392b" strokeWidth="1"/>
-          <path d="M24 8 L20 16 L13 12 L16 20 L8 22 L16 26 L14 34 L24 30 L34 34 L32 26 L40 22 L32 20 L35 12 L28 16 Z" fill="#c0392b" opacity="0.9"/>
-          <circle cx="24" cy="22" r="5" fill="#1a0500" stroke="#e74c3c" strokeWidth="1"/>
-          <circle cx="24" cy="22" r="2" fill="#e74c3c"/>
-        </svg>
-      ),
-      voidIcon: (
-        <svg width="48" height="48" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="#1a0500" stroke="#c0392b" strokeWidth="1"/>
-          <path d="M24 10 Q30 12 34 18 Q38 24 34 30 Q30 36 24 36 Q18 36 14 30 Q10 24 14 18 Q18 12 24 10Z" fill="none" stroke="#c0392b" strokeWidth="1.2"/>
-          <ellipse cx="19" cy="21" rx="3" ry="4" fill="#c0392b" opacity="0.8"/>
-          <ellipse cx="29" cy="21" rx="3" ry="4" fill="#c0392b" opacity="0.8"/>
-          <path d="M18 29 Q24 33 30 29" fill="none" stroke="#c0392b" strokeWidth="1.2"/>
-          <path d="M12 16 L16 20" stroke="#e74c3c" strokeWidth="1" opacity="0.7"/>
-          <path d="M36 16 L32 20" stroke="#e74c3c" strokeWidth="1" opacity="0.7"/>
-        </svg>
-      ),
-    },
-    purgatorio: {
-      accent: '#888',
-      accentHover: '#aaa',
-      badge: 'mhc-badge-purgatorio',
-      follow: 'mhc-btn-follow-purgatorio',
-      border: 'mhc-card-purgatorio',
-      icon: (
-        <svg width="48" height="48" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="#0d0d0d" stroke="#555" strokeWidth="1"/>
-          <line x1="24" y1="38" x2="24" y2="10" stroke="#777" strokeWidth="1.5"/>
-          <line x1="18" y1="34" x2="30" y2="34" stroke="#666" strokeWidth="1.2"/>
-          <line x1="18" y1="28" x2="30" y2="28" stroke="#666" strokeWidth="1.2"/>
-          <line x1="18" y1="22" x2="30" y2="22" stroke="#777" strokeWidth="1.2"/>
-          <line x1="20" y1="16" x2="28" y2="16" stroke="#888" strokeWidth="1.2"/>
-          <circle cx="24" cy="10" r="3.5" fill="none" stroke="#aaa" strokeWidth="1.2"/>
-          <path d="M21 8.5 Q24 6 27 8.5" fill="none" stroke="#aaa" strokeWidth="1"/>
-        </svg>
-      ),
-      spiritIcon: (
-        <svg width="48" height="48" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="#0d0d0d" stroke="#555" strokeWidth="1"/>
-          <path d="M24 36 Q28 30 26 24 Q24 18 28 14 Q32 10 30 7" fill="none" stroke="#888" strokeWidth="1.5" strokeLinecap="round"/>
-          <path d="M24 36 Q20 30 22 24 Q24 18 20 14 Q16 10 18 7" fill="none" stroke="#666" strokeWidth="1.2" strokeLinecap="round"/>
-          <ellipse cx="24" cy="38" rx="5" ry="2" fill="#2a2a2a" stroke="#444" strokeWidth="0.8"/>
-        </svg>
-      ),
-    },
-    paradiso: {
-      accent: '#c9a84c',
-      accentHover: '#d4b85c',
-      badge: 'mhc-badge-paradiso',
-      follow: 'mhc-btn-follow-paradiso',
-      border: 'mhc-card-paradiso',
-      icon: (
-        <svg width="48" height="48" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="#0d0a00" stroke="#9b7d2e" strokeWidth="1"/>
-          <circle cx="24" cy="24" r="10" fill="none" stroke="#c9a84c" strokeWidth="0.8" opacity="0.5"/>
-          <circle cx="24" cy="24" r="6" fill="none" stroke="#c9a84c" strokeWidth="0.8" opacity="0.7"/>
-          <circle cx="24" cy="24" r="3" fill="#c9a84c"/>
-          <line x1="24" y1="8" x2="24" y2="14" stroke="#c9a84c" strokeWidth="1.2" opacity="0.8"/>
-          <line x1="24" y1="34" x2="24" y2="40" stroke="#c9a84c" strokeWidth="1.2" opacity="0.8"/>
-          <line x1="8" y1="24" x2="14" y2="24" stroke="#c9a84c" strokeWidth="1.2" opacity="0.8"/>
-          <line x1="34" y1="24" x2="40" y2="24" stroke="#c9a84c" strokeWidth="1.2" opacity="0.8"/>
-          <line x1="13" y1="13" x2="17" y2="17" stroke="#c9a84c" strokeWidth="1" opacity="0.5"/>
-          <line x1="31" y1="31" x2="35" y2="35" stroke="#c9a84c" strokeWidth="1" opacity="0.5"/>
-          <line x1="35" y1="13" x2="31" y2="17" stroke="#c9a84c" strokeWidth="1" opacity="0.5"/>
-          <line x1="17" y1="31" x2="13" y2="35" stroke="#c9a84c" strokeWidth="1" opacity="0.5"/>
-        </svg>
-      ),
-      masterIcon: (
-        <svg width="48" height="48" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="#0d0a00" stroke="#9b7d2e" strokeWidth="1"/>
-          <polygon points="24,10 36,30 12,30" fill="none" stroke="#c9a84c" strokeWidth="1.2"/>
-          <polygon points="24,38 36,18 12,18" fill="none" stroke="#c9a84c" strokeWidth="1.2" opacity="0.6"/>
-          <circle cx="24" cy="24" r="4" fill="none" stroke="#c9a84c" strokeWidth="1" opacity="0.8"/>
-          <circle cx="24" cy="24" r="1.5" fill="#c9a84c"/>
-        </svg>
-      ),
-    },
-  }
 
-  const getIcon = (artist: typeof artists[0], index: number) => {
-    if (artist.realmType === 'inferno') {
-      return index === 0 ? realmConfig.inferno.icon : realmConfig.inferno.voidIcon
-    }
-    if (artist.realmType === 'purgatorio') {
-      return index === 1 ? realmConfig.purgatorio.icon : realmConfig.purgatorio.spiritIcon
-    }
-    return index === 2 ? realmConfig.paradiso.icon : realmConfig.paradiso.masterIcon
-  }
 
   return (
     <main className="min-h-screen" style={{ background: '#000', color: '#e8e0d0' }}>
@@ -552,40 +414,28 @@ export default function HomePage() {
             <div className="mhc-section-sub">Discover creators across the three realms</div>
 
             <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'2px', background:'#111' }}>
-              {artists.map((artist, index) => (
-                <div key={artist.name} className={`mhc-artist-card mhc-card-${artist.realmType}`}>
-                  <div style={{ display:'flex', alignItems:'flex-start', gap:'14px', marginBottom:'16px' }}>
-                    <div style={{ width:'48px', height:'48px', flexShrink:0 }}>
-                      {getIcon(artist, index)}
-                    </div>
-                    <div style={{ flex:1 }}>
+              {(artists || []).map((artist) => {
+                const realmType = (artist.theme || 'INFERNO').toLowerCase() as 'inferno' | 'purgatorio' | 'paradiso'
+                return (
+                  <div key={artist.id} className={`mhc-artist-card mhc-card-${realmType}`}>
+                    <div style={{ marginBottom:'16px' }}>
                       <div className="mhc-artist-name">{artist.name}</div>
-                      <div className="mhc-artist-role">{artist.title}</div>
-                      <span className={`mhc-badge mhc-badge-${artist.realmType}`}>{artist.realm}</span>
+                      <span className={`mhc-badge mhc-badge-${realmType}`}>{realmType}</span>
                     </div>
+                    {artist.bio && <p style={{ fontSize:'13px', color:'#888', lineHeight:1.6, marginBottom:'16px' }}>{artist.bio}</p>}
+                    <Link href={`/artist/${artist.slug}`} className={`mhc-btn-follow mhc-btn-follow-${realmType}`} style={{ display:'block', textAlign:'center', textDecoration:'none' }}>View profile</Link>
                   </div>
-
-                  <div style={{ display:'flex', gap:'20px', marginBottom:'16px', paddingTop:'14px', borderTop:'1px solid #111' }}>
-                    <div>
-                      <span className="mhc-stat-val">{artist.followers}</span>
-                      <span className="mhc-stat-lbl">Followers</span>
-                    </div>
-                    <div>
-                      <span className="mhc-stat-val">{artist.streams}</span>
-                      <span className="mhc-stat-lbl">Streams</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'8px' }}>
-                    <button className={`mhc-btn-follow mhc-btn-follow-${artist.realmType}`}>Follow</button>
-                    <button className="mhc-btn-message">Message</button>
-                  </div>
+                )
+              })}
+              {artists && artists.length === 0 && (
+                <div style={{ gridColumn:'1 / -1', padding:'40px 20px', textAlign:'center', color:'#666', background:'#000' }}>
+                  Featured artists will appear here soon.
                 </div>
-              ))}
+              )}
             </div>
 
             <div style={{ textAlign:'center', marginTop:'32px' }}>
-              <Link href="/browse" style={{ fontSize:'11px', color:'#c9a84c', letterSpacing:'3px', textTransform:'uppercase', textDecoration:'none', fontFamily:'Cinzel,serif' }}>
+              <Link href="/artists" style={{ fontSize:'11px', color:'#c9a84c', letterSpacing:'3px', textTransform:'uppercase', textDecoration:'none', fontFamily:'Cinzel,serif' }}>
                 Discover More Artists →
               </Link>
             </div>

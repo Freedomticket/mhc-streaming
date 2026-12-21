@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '@/src/lib/api'
 
 const tracks = [
   { title: 'Self', album: 'Pseudo Prophet', duration: '4:12', year: '2026' },
@@ -11,7 +12,29 @@ const tracks = [
   { title: 'Musical Chairs', album: 'Control and Chaos', duration: '4:44', year: '2025' },
 ]
 
-export default function ISMPage() {
+// ISM stays hidden until an admin makes the ISM artist profile public and puts it on the front page.
+// Until then this address shows the same message as any artist that does not exist.
+export default function ISMGate() {
+  const [state, setState] = useState<'loading' | 'public' | 'hidden'>('loading')
+  useEffect(() => {
+    api.get('/api/media/artists/ism').then(() => setState('public')).catch(() => setState('hidden'))
+  }, [])
+  if (state === 'loading') return <main style={{ minHeight: '100vh', background: '#000' }} />
+  if (state === 'hidden') {
+    return (
+      <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0', padding: '64px 16px' }}>
+        <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+          <h1 style={{ fontSize: '24px', color: '#fff' }}>Artist not found</h1>
+          <p style={{ color: '#888', margin: '12px 0' }}>This profile does not exist or is not public yet.</p>
+          <Link href="/artists" style={{ color: '#c9a84c' }}>See all artists</Link>
+        </div>
+      </main>
+    )
+  }
+  return <ISMPage />
+}
+
+function ISMPage() {
   const [activeTab, setActiveTab] = useState<'music' | 'about' | 'mission'>('music')
   const [copied, setCopied] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)

@@ -2,6 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HomePage from '../page'
 
+// No backend in tests: the artist list request fails, so the empty state shows. No invented artists.
+jest.mock('@/src/lib/api', () => ({ api: { get: jest.fn(() => Promise.reject(new Error('offline'))) } }))
+
 // Mock Next.js Image and Link components
 jest.mock('next/image', () => ({
   __esModule: true,
@@ -68,12 +71,11 @@ describe('HomePage Component', () => {
     expect(screen.getByText('Real-Time')).toBeInTheDocument()
   })
 
-  it('renders Featured Artists section', () => {
+  it('renders Featured Artists section', async () => {
     render(<HomePage />)
     expect(screen.getByText('Featured Artists')).toBeInTheDocument()
-    expect(screen.getByText('Luna Eclipse')).toBeInTheDocument()
-    expect(screen.getByText('Rising Soul')).toBeInTheDocument()
-    expect(screen.getByText('Celestial Voices')).toBeInTheDocument()
+    expect(await screen.findByText('Featured artists will appear here soon.')).toBeInTheDocument()
+    expect(screen.queryByText('Luna Eclipse')).not.toBeInTheDocument()
   })
 
   it('renders subscription tiers section', () => {

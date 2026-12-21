@@ -12,6 +12,7 @@ import { checkUploadQuota, getPersonContext } from './quota';
 import { alert, installCrashAlerts } from '@mhc/common';
 import { catalogRouter } from './catalog';
 import { albumRouter } from './albums';
+import { createArtistsRouter } from './artists';
 import { createSafetyRouter, scanUploadedFile } from './safety';
 import { createReportsRouter } from './reports';
 import { ownsTrack } from './entitlements';
@@ -45,6 +46,7 @@ app.use('/playlists', playlistRouter);
 app.use('/library', libraryRouter);
 app.use('/tracks', catalogRouter);
 app.use('/albums', albumRouter);
+app.use('/artists', createArtistsRouter());
 app.use('/', createSafetyRouter(process.env.UPLOAD_DIR || '/tmp/mhc-uploads'));
 app.use('/', createReportsRouter());
 

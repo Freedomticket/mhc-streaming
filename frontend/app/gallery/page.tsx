@@ -7,12 +7,12 @@ import Image from 'next/image'
 type Realm = 'all' | 'inferno' | 'purgatorio' | 'paradiso'
 
 const galleryItems = [
-  { id: 1, title: 'Descent I', realm: 'inferno', artist: 'Luna Eclipse', image: '/images/img1.webp', description: 'A journey into the first circle' },
-  { id: 2, title: 'Ascent II', realm: 'purgatorio', artist: 'Rising Soul', image: '/images/img10.webp', description: 'The mountain of purification' },
-  { id: 3, title: 'Sphere III', realm: 'paradiso', artist: 'Celestial Voices', image: '/images/img17.webp', description: 'Radiant spheres of heaven' },
-  { id: 4, title: 'The Dark Wood', realm: 'inferno', artist: 'The Void', image: '/images/img1.webp', description: 'Lost in the dark forest' },
-  { id: 5, title: 'Purgation', realm: 'purgatorio', artist: 'Green Spirit', image: '/images/img10.webp', description: 'Cleansing through fire' },
-  { id: 6, title: 'The Empyrean', realm: 'paradiso', artist: 'Color Masters', image: '/images/img17.webp', description: 'The highest heaven' },
+  { id: 1, title: 'Descent I', realm: 'inferno', image: '/images/img1.webp', description: 'A journey into the first circle' },
+  { id: 2, title: 'Ascent II', realm: 'purgatorio', image: '/images/img10.webp', description: 'The mountain of purification' },
+  { id: 3, title: 'Sphere III', realm: 'paradiso', image: '/images/img17.webp', description: 'Radiant spheres of heaven' },
+  { id: 4, title: 'The Dark Wood', realm: 'inferno', image: '/images/img1.webp', description: 'Lost in the dark forest' },
+  { id: 5, title: 'Purgation', realm: 'purgatorio', image: '/images/img10.webp', description: 'Cleansing through fire' },
+  { id: 6, title: 'The Empyrean', realm: 'paradiso', image: '/images/img17.webp', description: 'The highest heaven' },
 ]
 
 export default function GalleryPage() {
@@ -94,7 +94,6 @@ export default function GalleryPage() {
                   <h3 className="gallery-cinzel" style={{ fontSize: '16px', color: '#fff', marginBottom: '4px', letterSpacing: '2px' }}>
                     {item.title}
                   </h3>
-                  <p style={{ fontSize: '11px', color: '#555', marginBottom: '8px' }}>{item.artist}</p>
                   <span className="gallery-cinzel" style={{ fontSize: '8px', letterSpacing: '2px', padding: '2px 8px', ...realmBadgeStyle(item.realm) }}>
                     {item.realm}
                   </span>
@@ -116,7 +115,6 @@ export default function GalleryPage() {
               <h2 className="gallery-cinzel" style={{ fontSize: '22px', color: '#fff', marginBottom: '8px', letterSpacing: '2px' }}>
                 {selected.title}
               </h2>
-              <p style={{ fontSize: '12px', color: '#555', marginBottom: '4px' }}>by {selected.artist}</p>
               <span className="gallery-cinzel" style={{ fontSize: '8px', letterSpacing: '2px', padding: '2px 8px', marginBottom: '20px', display: 'inline-block', ...realmBadgeStyle(selected.realm) }}>
                 {selected.realm}
               </span>
