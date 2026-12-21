@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/src/lib/api'
 import { dollars } from './BuyButton'
+import { PaySummary } from './PaySummary'
 import { FEES_SHORT } from '@/src/lib/fees'
 
 interface Terms { canReceive: boolean; minTipCents: number; tiersCents: number[]; supporters: number }
@@ -44,11 +45,11 @@ export function SupportPanel({ artistId, artistName }: { artistId: string; artis
       </p>
       <p className="text-xs text-gray-500 tracking-widest mb-2">GIVE A TIP</p>
       <div className="flex flex-wrap gap-2 mb-5">
-        {tips.map((c) => <button key={c} type="button" disabled={busy} className="btn-inferno" onClick={() => go('/api/payments/support/tip', { artistId, amountCents: c })}>{dollars(c)}</button>)}
+        {tips.map((c) => <div key={c}><button type="button" disabled={busy} className="btn-inferno" onClick={() => go('/api/payments/support/tip', { artistId, amountCents: c })}>{dollars(c)}</button><PaySummary kind="tip" amountCents={c} /></div>)}
       </div>
       <p className="text-xs text-gray-500 tracking-widest mb-2">SUPPORT EVERY MONTH (CANCEL ANYTIME)</p>
       <div className="flex flex-wrap gap-2">
-        {terms.tiersCents.map((c) => <button key={c} type="button" disabled={busy} className="btn-inferno" onClick={() => go('/api/payments/support/subscribe', { artistId, tierCents: c })}>{dollars(c)} / month</button>)}
+        {terms.tiersCents.map((c) => <div key={c}><button type="button" disabled={busy} className="btn-inferno" onClick={() => go('/api/payments/support/subscribe', { artistId, tierCents: c })}>{dollars(c)} / month</button><PaySummary kind="subscription" amountCents={c} /></div>)}
       </div>
       {msg && <p className="text-red-400 text-sm mt-3">{msg}</p>}
     </section>

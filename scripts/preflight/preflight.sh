@@ -90,6 +90,7 @@ if ROOT="$ROOT" node "$HERE/margin-unit.js" 2>/dev/null | tail -1 | grep -q "fai
 if ROOT="$ROOT" node "$HERE/support-test.js" 2>/dev/null | tail -1 | grep -q "support fails= 0"; then echo "  ok   tips and artist subscriptions"; else fail "tips and artist subscriptions"; fi
 if ROOT="$ROOT" node "$HERE/licensing-unit.js" 2>/dev/null | tail -1 | grep -q "licensing-unit fails= 0"; then echo "  ok   licensing rules (70/30, pool split)"; else fail "licensing rules (70/30, pool split)"; fi
 if ROOT="$ROOT" node "$HERE/licensing-test.js" 2>/dev/null | tail -1 | grep -q "licensing fails= 0"; then echo "  ok   licensed downloads and monthly artist pool"; else fail "licensed downloads and monthly artist pool"; fi
+if ROOT="$ROOT" node "$HERE/easypay-test.js" 2>/dev/null | tail -1 | grep -q "easypay fails= 0"; then echo "  ok   easy pay: split lines, dollar fields, who is paid"; else fail "easy pay: split lines, dollar fields, who is paid"; fi
 if ROOT="$ROOT" node "$HERE/intake-test.js" 2>/dev/null | tail -1 | grep -q "intake fails= 0"; then echo "  ok   creator application"; else fail "creator application"; fi
 if ROOT="$ROOT" node "$HERE/reserve-unit.js" 2>/dev/null | tail -1 | grep -q "reserve fails= 0"; then echo "  ok   operating reserve"; else fail "operating reserve"; fi
 if ROOT="$ROOT" node "$HERE/payouts-test.js" 2>/dev/null | tail -3 | grep -q "payouts fails= 0"; then echo "  ok   creator payouts (Stripe Connect)"; else fail "creator payouts (Stripe Connect)"; fi

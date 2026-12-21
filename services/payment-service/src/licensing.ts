@@ -16,7 +16,7 @@ import {
   parseMonth,
   alert,
 } from '@mhc/common';
-import { audit, flagIfLarge } from './payouts';
+import { audit, flagIfLarge, peopleById } from './payouts';
 
 /**
  * Monthly artist pool for production-house licensing.
@@ -52,6 +52,7 @@ export function createLicensingRouter(): Router {
     try {
       const p = await computePool(month);
       const done = await prisma.revenueDistribution.findFirst({ where: { month, distributed: true } });
+      const who = await peopleById(p.allocation.map((a) => a.artistId));
       res.json(successResponse({
         month: monthLabel(month),
         finished: month < licensingMonth(new Date()),
@@ -61,7 +62,7 @@ export function createLicensingRouter(): Router {
         platformCents: p.platformCents,
         revenuePayments: p.revenue.length,
         licensedTracks: p.licensedTracks,
-        artists: p.allocation.map((a) => ({ artistId: a.artistId, tracks: p.byArtist.get(a.artistId) || 0, cents: a.cents })),
+        artists: p.allocation.map((a) => ({ artistId: a.artistId, artistName: who[a.artistId]?.name || 'Unknown', artistEmail: who[a.artistId]?.email || '', tracks: p.byArtist.get(a.artistId) || 0, cents: a.cents })),
       }));
     } catch (e) {
       console.error('Licensing preview error:', e);
@@ -85,7 +86,7 @@ export function createLicensingRouter(): Router {
         return res.json(successResponse({ distributed: false, reason: p.poolCents <= 0 ? 'No licensing revenue to share yet.' : 'No tracks were licensed that month, so the money stays unclaimed and carries forward.' }));
       }
       if (req.body?.confirmPoolCents !== p.poolCents) {
-        return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: `Type the exact pool amount in cents to confirm (${p.poolCents}).` }));
+        return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: `Type the exact pool amount ($${(p.poolCents / 100).toFixed(2)}) to confirm.` }));
       }
 
       // Claim the revenue first, atomically. If anything changed underneath us, put it back and stop.

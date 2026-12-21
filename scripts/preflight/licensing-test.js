@@ -130,6 +130,7 @@ const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
     { id: 'rev1', amount: 9900, billingMonth: prev, processed: false },
     { id: 'rev2', amount: 49900, billingMonth: prev, processed: false },
   );
+  T.user.push({ id: 'artistAA1', email: 'aa@x.com', username: 'aa', displayName: 'Artist A' }, { id: 'artistBB2', email: 'bb@x.com', username: 'bbuser', displayName: null });
   const ADMIN = 'adminUser1';
   ok('preview: not for ordinary users', (await get(bb, '/pay/licensing/preview?month=' + common.monthLabel(prev), 'artistAA1')).s === 403);
   ok('preview: needs sign-in', (await get(bb, '/pay/licensing/preview?month=' + common.monthLabel(prev), null)).s === 401);
@@ -140,6 +141,7 @@ const prev = addMonths(thisMonth, -1), prev2 = addMonths(thisMonth, -2);
   ok('preview: shares add up to the pool', pv.artists.reduce((n, a) => n + a.cents, 0) === poolWant);
   const a1 = pv.artists.find((a) => a.artistId === 'artistAA1'), b2 = pv.artists.find((a) => a.artistId === 'artistBB2');
   ok('preview: proportional to licensed tracks (7 vs 2)', a1.tracks === 7 && b2.tracks === 2 && Math.abs(a1.cents / b2.cents - 3.5) < 0.01);
+  ok('preview shows WHO each share goes to', a1.artistName === 'Artist A' && a1.artistEmail === 'aa@x.com' && b2.artistName === 'bbuser' && b2.artistEmail === 'bb@x.com');
   ok('preview changes nothing', T.purchase.length === 0 && T.licenseRevenue.every((x) => !x.processed));
 
   const dist = (body, who = ADMIN, role = 'ADMIN') => post(bb, '/pay/licensing/distribute', who, body, role);

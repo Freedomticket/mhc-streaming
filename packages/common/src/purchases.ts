@@ -106,3 +106,9 @@ export function validateTip(value: unknown): { ok: true; cents: number } | { ok:
   if (value > SUPPORT.MAX_TIP_CENTS) return { ok: false, error: `The maximum tip is $${(SUPPORT.MAX_TIP_CENTS / 100).toFixed(2)}.` };
   return { ok: true, cents: value };
 }
+
+/** What a payment splits into, from the SAME rules checkout uses. The pay-summary card reads this so what you see is what happens. */
+export function splitPreview(kind: 'sale' | 'tip' | 'subscription', amountCents: number): { amountCents: number; artistCents: number; siteCents: number } {
+  const r = kind === 'sale' ? splitDirectSale(amountCents) : splitSupport(kind, amountCents);
+  return { amountCents, artistCents: r.creatorShareCents, siteCents: r.platformShareCents };
+}

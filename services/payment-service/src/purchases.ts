@@ -11,6 +11,7 @@ import {
   ERROR_CODES,
   HTTP_STATUS,
   splitDirectSale,
+  splitPreview,
   isValidId,
   alert,
 } from '@mhc/common';
@@ -97,6 +98,16 @@ export function createPurchaseRouter(stripe: Stripe | null): Router {
   });
 
   // What I own
+  // Public, read-only: the split for an amount, from the same rules checkout uses. Moves no money.
+  router.get('/split', readLimiter, async (req: AuthRequest, res: Response) => {
+    const kind = String(req.query.kind || '');
+    const cents = Number(req.query.amountCents);
+    if (!['sale', 'tip', 'subscription'].includes(kind) || !Number.isInteger(cents) || cents < 100 || cents > 1000000) {
+      return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'kind must be sale, tip or subscription and amountCents a whole number from 100 to 1000000' }));
+    }
+    res.json(successResponse(splitPreview(kind as 'sale' | 'tip' | 'subscription', cents)));
+  });
+
   router.get('/purchases/mine', readLimiter, authenticateToken, async (req: AuthRequest, res: Response) => {
     const rows = await prisma.purchase.findMany({ where: { buyerId: req.user!.userId, status: 'paid', kind: 'sale' }, orderBy: { paidAt: 'desc' }, take: 500 });
     const tracks = await prisma.track.findMany({ where: { id: { in: rows.filter((r: any) => r.trackId).map((r: any) => r.trackId) } }, select: { id: true, title: true } });

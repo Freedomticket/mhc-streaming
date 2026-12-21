@@ -4,27 +4,22 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
 import { dollars } from '../../components/BuyButton'
+import { parseDollarsToCents, finishedMonths } from '@/src/lib/money'
 
 interface Preview {
   month: string; finished: boolean; alreadyShared: boolean
   totalPaidCents: number; poolCents: number; platformCents: number; revenuePayments: number; licensedTracks: number
-  artists: { artistId: string; tracks: number; cents: number }[]
+  artists: { artistId: string; artistName: string; artistEmail: string; tracks: number; cents: number }[]
 }
 
 const box = { padding: '16px', border: '1px solid #1a1a1a', background: '#080808', marginBottom: '8px' } as const
 const btn = { background: 'transparent', border: '1px solid #1a1a1a', color: '#bbb', padding: '8px 14px', fontSize: '10px', letterSpacing: '2px', cursor: 'pointer' } as const
 const input = { padding: '8px 12px', background: '#000', border: '1px solid #1a1a1a', color: '#e8e0d0', marginRight: '8px' } as const
 
-function lastMonth() {
-  const d = new Date()
-  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1))
-  return `${m.getUTCFullYear()}-${String(m.getUTCMonth() + 1).padStart(2, '0')}`
-}
-
 // The server checks admin rights on every call. Nothing here runs by itself: you preview a finished month,
 // type the exact pool amount, and only then are the artists' shares credited. Paying them out is still approved separately.
 export default function AdminLicensing() {
-  const [month, setMonth] = useState(lastMonth())
+  const [month, setMonth] = useState(finishedMonths(1)[0])
   const [pv, setPv] = useState<Preview | null>(null)
   const [typed, setTyped] = useState('')
   const [msg, setMsg] = useState('')
@@ -41,7 +36,7 @@ export default function AdminLicensing() {
     if (!pv) return
     setBusy(true); setMsg('')
     try {
-      const r = await api.post('/api/payments/licensing/distribute', { month: pv.month, confirmPoolCents: parseInt(typed, 10) })
+      const r = await api.post('/api/payments/licensing/distribute', { month: pv.month, confirmPoolCents: parseDollarsToCents(typed) })
       const d = r.data.data
       setMsg(d.distributed ? `Shared ${dollars(d.poolCents)} among ${d.artists} artist(s). Approve payouts as usual.` : d.reason)
       await preview()
@@ -57,7 +52,9 @@ export default function AdminLicensing() {
           70% of what production houses paid goes to the artists whose tracks were licensed, shared by how many of each artist&apos;s tracks were used that month.
           30% is the platform&apos;s share. Only a finished month can be shared, once. Unused money carries forward.
         </p>
-        <input style={input} value={month} onChange={(e) => setMonth(e.target.value)} placeholder="2026-12" aria-label="Month" />
+        <select style={input} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
+          {finishedMonths(12).map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
         <button type="button" style={btn} disabled={busy} onClick={preview}>PREVIEW</button>
         {msg && <p style={{ color: '#c9a84c', margin: '16px 0' }}>{msg}</p>}
 
@@ -71,13 +68,13 @@ export default function AdminLicensing() {
               {pv.alreadyShared && <div style={{ color: '#c9a84c' }}>This month has already been shared.</div>}
             </div>
             {pv.artists.map((a) => (
-              <div key={a.artistId} style={box}>{a.artistId}: {a.tracks} track(s) licensed, {dollars(a.cents)}</div>
+              <div key={a.artistId} style={box}>{a.artistName} ({a.artistEmail}): {a.tracks} track(s) licensed, {dollars(a.cents)}</div>
             ))}
             {pv.finished && !pv.alreadyShared && pv.artists.length > 0 && (
               <div style={{ marginTop: '16px' }}>
-                <p style={{ color: '#999', fontSize: '13px' }}>To confirm, type the pool amount in cents ({pv.poolCents}).</p>
-                <input style={input} value={typed} onChange={(e) => setTyped(e.target.value)} inputMode="numeric" aria-label="Pool amount in cents" />
-                <button type="button" style={btn} disabled={busy || typed !== String(pv.poolCents)} onClick={share}>SHARE WITH ARTISTS</button>
+                <p style={{ color: '#999', fontSize: '13px' }}>To confirm, type the pool amount in dollars ({dollars(pv.poolCents)}).</p>
+                <input style={input} value={typed} onChange={(e) => setTyped(e.target.value)} inputMode="decimal" aria-label="Pool amount in dollars" />
+                <button type="button" style={btn} disabled={busy || parseDollarsToCents(typed) !== pv.poolCents} onClick={share}>SHARE WITH ARTISTS</button>
               </div>
             )}
           </div>

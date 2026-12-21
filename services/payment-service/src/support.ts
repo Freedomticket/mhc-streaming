@@ -140,6 +140,7 @@ export function createSupportRouter(stripe: Stripe | null): Router {
       monthlySupportCents: live.reduce((n: number, x: any) => n + splitSupport('subscription', x.tierCents).creatorShareCents, 0),
       last30DaysTipsCents: sum('tip'),
       last30DaysSubscriptionsCents: sum('subscription'),
+      last30DaysSiteCents: recent.reduce((n: number, r: any) => n + (r.amountCents - r.creatorShareCents), 0),
     }));
   });
 

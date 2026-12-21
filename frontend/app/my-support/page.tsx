@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { api } from '@/src/lib/api'
 
 interface Sub { id: string; artistId: string; artistName: string; tierCents: number; status: string; currentPeriodEnd: string | null }
-interface Earn { supporters: number; monthlySupportCents: number; last30DaysTipsCents: number; last30DaysSubscriptionsCents: number }
+interface Earn { supporters: number; monthlySupportCents: number; last30DaysTipsCents: number; last30DaysSubscriptionsCents: number; last30DaysSiteCents: number }
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`
 
 // Fans manage the support they give; artists see what they receive. Supporters' names are never shown to artists.
@@ -41,7 +41,7 @@ export default function MySupport() {
             <h2 style={{ fontSize: '18px', marginBottom: '10px' }}>Support you receive</h2>
             <div style={box}>
               <div>{earn.supporters} monthly supporter{earn.supporters === 1 ? '' : 's'}, about {usd(earn.monthlySupportCents)} a month to you</div>
-              <div style={{ color: '#999', fontSize: '13px', marginTop: '6px' }}>Last 30 days: {usd(earn.last30DaysTipsCents)} in tips, {usd(earn.last30DaysSubscriptionsCents)} from subscriptions (your share, after payment costs).</div>
+              <div style={{ color: '#999', fontSize: '13px', marginTop: '6px' }}>Last 30 days: {usd(earn.last30DaysTipsCents)} in tips, {usd(earn.last30DaysSubscriptionsCents)} from subscriptions (your share). The site kept {usd(earn.last30DaysSiteCents)}, which covers card fees and keeps the site independent, sovereign and running.</div>
               <div style={{ color: '#666', fontSize: '12px', marginTop: '6px' }}>Supporters stay private. Payouts follow the usual review on the payouts page.</div>
             </div>
           </section>

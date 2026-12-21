@@ -51,7 +51,7 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
 (async () => {
   const b1 = 'http://127.0.0.1:' + s1.address().port;
   const call = async (m, u, who, body, base = b1) => { const r = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', ...(who ? { authorization: 'Bearer ' + tok(...[].concat(who)) } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch {} return { s: r.status, j }; };
-  T.user.push({ id: 'artist01', email: 'a@x.com' }, { id: 'other001', email: 'o@x.com' });
+  T.user.push({ id: 'artist01', email: 'a@x.com', username: 'artistone', displayName: 'Artist One' }, { id: 'other001', email: 'o@x.com' });
   T.track.push({ id: 'track0001', userId: 'artist01' });
   const sale = (cents, daysAgo, extra = {}) => { const row = { id: 'pu' + String(++seq).padStart(6, '0'), buyerId: 'buyer001', creatorId: 'artist01', amountCents: cents, creatorShareCents: cents, status: 'paid', paidAt: new Date(Date.now() - daysAgo * DAY), payoutId: null, flagged: false, ...extra }; T.purchase.push(row); return row; };
 
@@ -109,6 +109,9 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   r = await run();
   ok('running again does not duplicate', T.payout.length === 1 && r.j.data.results.artist01.status === 'skipped');
   ok('pending list shows it', (await call('GET', '/p/payouts/pending', ADM)).j.data.payouts.length === 1);
+  { const pj = (await call('GET', '/p/payouts/pending', ADM)).j.data; const pr = pj.payouts[0];
+    ok('pending shows WHO is being paid (name and email)', pr.artistName === 'Artist One' && pr.artistEmail === 'a@x.com');
+    ok('pending shows room under the 24-hour limit', pj.dailyCapCents > 0 && pj.dailyLeftCents <= pj.dailyCapCents && pj.dailyLeftCents >= 0); }
   r = await call('GET', '/p/payouts/status', 'artist01');
   ok('artist sees awaiting approval', r.j.data.awaitingApprovalCents === 5200 && r.j.data.availableCents === 0);
 
@@ -160,6 +163,7 @@ const s1 = app.listen(0), s2 = appNo.listen(0);
   r = await call('GET', '/p/payouts/status', 'artist01');
   ok('flagged amount shown, not payable', r.j.data.flaggedCents === 25000);
   ok('flagged list shows it', (await call('GET', '/p/payouts/flagged', ADM)).j.data.items.some((i) => i.id === big.id));
+  ok('flagged list shows WHO the sale belongs to', (await call('GET', '/p/payouts/flagged', ADM)).j.data.items.some((i) => i.id === big.id && i.artistName === 'Artist One' && i.artistEmail === 'a@x.com'));
   r = await run(); const p5 = r.j.data.results.artist01;
   ok('flagged sale left out of the proposal', big.payoutId === null && p5.amountCents < 25000);
   await call('POST', '/p/payouts/' + p5.payoutId + '/cancel', ADM, {});

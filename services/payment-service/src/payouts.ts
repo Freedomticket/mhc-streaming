@@ -44,6 +44,16 @@ export async function audit(actorId: string | null, action: string, subjectType:
   }
 }
 
+/** Who is being paid: a name and an email for each user id, so an admin never approves money to a bare code. */
+export async function peopleById(ids: string[]): Promise<Record<string, { name: string; email: string }>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return {};
+  const users = await prisma.user.findMany({ where: { id: { in: unique } }, select: { id: true, email: true, username: true, displayName: true } });
+  const out: Record<string, { name: string; email: string }> = {};
+  for (const u of users as any[]) out[u.id] = { name: u.displayName || u.username || 'Unknown', email: u.email || '' };
+  return out;
+}
+
 const cutoff = () => new Date(Date.now() - PAYOUT.HOLD_DAYS * 24 * 60 * 60 * 1000);
 
 /** All paid, not-yet-claimed creator shares for a user, split into payable now and still held. */
@@ -133,7 +143,7 @@ export async function approvePayout(stripe: Stripe, payoutId: string, actorId: s
     return { status: 'refused', code: 'SECOND_ADMIN_REQUIRED', reason: 'A different admin must approve this payout.' };
   }
   if (payout.amountCents >= PAYOUT.CONFIRM_CENTS && confirmAmountCents !== payout.amountCents) {
-    return { status: 'refused', code: 'CONFIRM_AMOUNT', reason: `Type the exact amount in cents (${payout.amountCents}) to approve a payout of $${(payout.amountCents / 100).toFixed(2)}.` };
+    return { status: 'refused', code: 'CONFIRM_AMOUNT', reason: `Type the exact amount ($${(payout.amountCents / 100).toFixed(2)}) to approve this payout.` };
   }
   // Rolling 24h cap
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -288,7 +298,15 @@ export function createPayoutRouter(stripe: Stripe | null): Router {
 
   router.get('/payouts/pending', readLimiter, authenticateToken, requireAdminRole, async (_req: AuthRequest, res: Response) => {
     const rows = await prisma.payout.findMany({ where: { status: 'awaiting_approval' }, orderBy: { createdAt: 'desc' }, take: 200 });
-    res.json(successResponse({ payouts: rows.map((p: any) => ({ id: p.id, userId: p.userId, amountCents: p.amountCents, itemCount: p.itemCount, proposedBy: p.proposedBy, createdAt: p.createdAt, needsTypedAmount: p.amountCents >= PAYOUT.CONFIRM_CENTS })) }));
+    const who = await peopleById(rows.map((p: any) => p.userId));
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const paid = await prisma.payout.findMany({ where: { status: 'paid' } });
+    const sent = paid.filter((p: any) => p.paidAt && new Date(p.paidAt) >= since).reduce((n: number, p: any) => n + p.amountCents, 0);
+    res.json(successResponse({
+      dailyCapCents: PAYOUT.DAILY_CAP_CENTS,
+      dailyLeftCents: Math.max(0, PAYOUT.DAILY_CAP_CENTS - sent),
+      payouts: rows.map((p: any) => ({ id: p.id, userId: p.userId, artistName: who[p.userId]?.name || 'Unknown', artistEmail: who[p.userId]?.email || '', amountCents: p.amountCents, itemCount: p.itemCount, proposedBy: p.proposedBy, createdAt: p.createdAt, needsTypedAmount: p.amountCents >= PAYOUT.CONFIRM_CENTS })),
+    }));
   });
 
   // Admin: approve ONE payout. Body: { confirmAmountCents } (required from $200 up).
@@ -317,14 +335,17 @@ export function createPayoutRouter(stripe: Stripe | null): Router {
   router.get('/payouts/flagged', readLimiter, authenticateToken, requireAdminRole, async (_req: AuthRequest, res: Response) => {
     const p = await prisma.purchase.findMany({ where: { flagged: true, status: 'paid' }, take: 500 });
     const s = await prisma.syncLicense.findMany({ where: { flagged: true, status: 'paid' }, take: 500 });
+    const who = await peopleById([...p.map((x: any) => x.creatorId), ...s.map((x: any) => x.creatorId)]);
+    const named = (x: any) => ({ artistName: who[x.creatorId]?.name || 'Unknown', artistEmail: who[x.creatorId]?.email || '' });
     res.json(successResponse({
       items: [
-        ...p.map((x: any) => ({ kind: 'purchase', id: x.id, amountCents: x.amountCents, creatorShareCents: x.creatorShareCents, paidAt: x.paidAt })),
-        ...s.map((x: any) => ({ kind: 'sync', id: x.id, amountCents: x.amountCents, creatorShareCents: x.creatorShareCents, paidAt: x.paidAt })),
+        ...p.map((x: any) => ({ kind: 'purchase', id: x.id, amountCents: x.amountCents, creatorShareCents: x.creatorShareCents, paidAt: x.paidAt, ...named(x) })),
+        ...s.map((x: any) => ({ kind: 'sync', id: x.id, amountCents: x.amountCents, creatorShareCents: x.creatorShareCents, paidAt: x.paidAt, ...named(x) })),
       ],
     }));
   });
 
+  // Admin: clear a flagged sale after checking it in Stripe.
   router.post('/payouts/flagged/clear', writeLimiter, authenticateToken, requireAdminRole, async (req: AuthRequest, res: Response) => {
     const { kind, id } = req.body ?? {};
     if ((kind !== 'purchase' && kind !== 'sync') || !isValidId(id)) return res.status(400).json(errorResponse({ code: ERROR_CODES.INVALID_INPUT, message: 'kind must be purchase or sync, and id valid' }));

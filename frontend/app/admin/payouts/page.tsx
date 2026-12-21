@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
 import { dollars } from '../../components/BuyButton'
+import { parseDollarsToCents } from '@/src/lib/money'
 
-interface Pending { id: string; userId: string; amountCents: number; itemCount: number; createdAt: string; needsTypedAmount: boolean }
-interface Flagged { kind: 'purchase' | 'sync'; id: string; amountCents: number; creatorShareCents: number; paidAt: string }
+interface Pending { id: string; userId: string; artistName: string; artistEmail: string; amountCents: number; itemCount: number; createdAt: string; needsTypedAmount: boolean }
+interface Flagged { kind: 'purchase' | 'sync'; id: string; artistName: string; artistEmail: string; amountCents: number; creatorShareCents: number; paidAt: string }
 interface Claw { kind: string; id: string; creatorShareCents: number; payoutId: string }
 
 const box = { padding: '16px', border: '1px solid #1a1a1a', background: '#080808', marginBottom: '8px' } as const
@@ -21,11 +22,12 @@ export default function AdminPayouts() {
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dailyLeft, setDailyLeft] = useState<number | null>(null)
 
   const load = useCallback(async () => {
     try {
       const [p, f, c] = await Promise.all([api.get('/api/payments/payouts/pending'), api.get('/api/payments/payouts/flagged'), api.get('/api/payments/payouts/clawbacks')])
-      setPending(p.data.data.payouts); setFlagged(f.data.data.items); setClaw(c.data.data.items)
+      setPending(p.data.data.payouts); setDailyLeft(p.data.data.dailyLeftCents ?? null); setFlagged(f.data.data.items); setClaw(c.data.data.items)
     } catch (err: any) {
       setMsg(err.response?.status === 403 || err.response?.status === 401 ? 'Admin sign-in required.' : 'Could not load.')
     }
@@ -49,26 +51,32 @@ export default function AdminPayouts() {
 
         <div style={heading}>Waiting for approval</div>
         {pending.length === 0 && <p style={{ color: '#555', fontSize: '13px' }}>Nothing waiting.</p>}
-        {pending.map((p) => (
-          <div key={p.id} style={box}>
-            <div>{dollars(p.amountCents)} · {p.itemCount} sales · artist {p.userId.slice(0, 8)}…</div>
-            <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-              {p.needsTypedAmount && (
-                <input placeholder={`Type ${p.amountCents} to confirm`} value={typed[p.id] || ''} onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })} inputMode="numeric"
-                  style={{ padding: '6px 8px', background: '#000', border: '1px solid #1a1a1a', color: '#e8e0d0', width: '200px' }} aria-label="Type the amount in cents to confirm" />
-              )}
-              <button type="button" disabled={busy} style={{ ...small, color: '#c9a84c', borderColor: '#c9a84c44' }}
-                onClick={() => act(() => api.post(`/api/payments/payouts/${p.id}/approve`, p.needsTypedAmount ? { confirmAmountCents: parseInt(typed[p.id] || '', 10) } : {}), 'Approved and sent.')}>APPROVE AND SEND</button>
-              <button type="button" disabled={busy} style={small} onClick={() => act(() => api.post(`/api/payments/payouts/${p.id}/cancel`, {}), 'Cancelled.')}>CANCEL</button>
+        {dailyLeft !== null && pending.length > 0 && <p style={{ color: '#888', fontSize: '12px' }}>Room left under the 24-hour payout limit: {dollars(dailyLeft)}</p>}
+        {pending.map((p) => {
+          const typedCents = parseDollarsToCents(typed[p.id] || '')
+          const matches = !p.needsTypedAmount || typedCents === p.amountCents
+          return (
+            <div key={p.id} style={box}>
+              <div style={{ fontSize: '20px', color: '#fff' }}>{dollars(p.amountCents)} to {p.artistName}</div>
+              <div style={{ color: '#999', fontSize: '13px', marginTop: '4px' }}>{p.artistEmail} · {p.itemCount} sale{p.itemCount === 1 ? '' : 's'} · proposed {new Date(p.createdAt).toLocaleDateString()}</div>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {p.needsTypedAmount && (
+                  <input placeholder={`Type ${dollars(p.amountCents)} to confirm`} value={typed[p.id] || ''} onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })} inputMode="decimal"
+                    style={{ padding: '6px 8px', background: '#000', border: '1px solid #1a1a1a', color: '#e8e0d0', width: '220px' }} aria-label={`Type the amount in dollars to confirm, ${dollars(p.amountCents)}`} />
+                )}
+                <button type="button" disabled={busy || !matches} style={{ ...small, color: '#c9a84c', borderColor: '#c9a84c44', opacity: matches ? 1 : 0.4 }}
+                  onClick={() => act(() => api.post(`/api/payments/payouts/${p.id}/approve`, p.needsTypedAmount ? { confirmAmountCents: typedCents } : {}), `Approved and sent ${dollars(p.amountCents)} to ${p.artistName}.`)}>APPROVE AND SEND {dollars(p.amountCents)}</button>
+                <button type="button" disabled={busy} style={small} onClick={() => act(() => api.post(`/api/payments/payouts/${p.id}/cancel`, {}), 'Cancelled.')}>CANCEL</button>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
 
         <div style={heading}>Large sales to review (over $200)</div>
         {flagged.length === 0 && <p style={{ color: '#555', fontSize: '13px' }}>None.</p>}
         {flagged.map((f) => (
           <div key={f.id} style={{ ...box, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <span>{dollars(f.amountCents)} {f.kind} sale · artist share {dollars(f.creatorShareCents)}</span>
+            <span>{dollars(f.amountCents)} {f.kind} sale · {f.artistName} ({f.artistEmail}) gets {dollars(f.creatorShareCents)}</span>
             <button type="button" disabled={busy} style={small} onClick={() => act(() => api.post('/api/payments/payouts/flagged/clear', { kind: f.kind, id: f.id }), 'Cleared. It can now be paid out.')}>I CHECKED IT IN STRIPE: CLEAR</button>
           </div>
         ))}

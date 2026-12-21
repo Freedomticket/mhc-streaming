@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/src/lib/api'
+import { PaySummary } from './PaySummary'
 
 export const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
@@ -28,6 +29,7 @@ export function BuyButton({ trackId, albumId, priceCents, label, onBought }: { t
   return (
     <div>
       <button type="button" disabled={busy} onClick={buy} className="btn-inferno">{busy ? 'Starting…' : `${label ?? 'Buy'} ${dollars(priceCents)}`}</button>
+      <PaySummary kind="sale" amountCents={priceCents} why />
       {msg && <p className="text-red-400 text-sm mt-2">{msg}</p>}
     </div>
   )
