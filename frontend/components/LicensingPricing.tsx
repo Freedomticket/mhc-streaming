@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation'
 export default function LicensingPricing() {
   const [loading, setLoading] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [company, setCompany] = useState('')
   const router = useRouter()
   const handleTierClick = async (tierName: string) => {
     setError(null)
@@ -32,22 +31,6 @@ export default function LicensingPricing() {
         return
       }
 
-      // Paid tiers: production house subscription (Stripe Checkout)
-      const phTier = tierName === 'Basic Tier' ? 'basic' : tierName === 'Pro Tier' ? 'pro' : null
-      if (phTier) {
-        if (!company.trim()) {
-          setError('Enter your company or production house name first.')
-          return
-        }
-        const { data } = await api.post('/api/payments/production-house/subscribe', { tier: phTier, companyName: company.trim() })
-        if (data.data?.url) {
-          window.location.href = data.data.url
-        } else if (data.data?.account) {
-          router.push('/production-house/success')
-        } else {
-          setError('Failed to create checkout session')
-        }
-      }
     } catch (err: any) {
       setError(err.response?.data?.error?.message || err.message || 'An error occurred')
     } finally {
@@ -76,7 +59,7 @@ export default function LicensingPricing() {
         'Standard licensing',
         'Personal use'
       ],
-      cta: 'Get Basic',
+      cta: 'Opening soon',
       popular: false,
       realmColor: 'text-paradiso-gold'
     },
@@ -90,7 +73,7 @@ export default function LicensingPricing() {
         'Some exclusivity rights',
         'Commercial use'
       ],
-      cta: 'Go Pro',
+      cta: 'Opening soon',
       popular: true,
       realmColor: 'text-purgatorio-mist'
     },
@@ -118,15 +101,9 @@ export default function LicensingPricing() {
         <p className="text-xl text-purgatorio-mist mb-2">
           Professional Music Licensing for Film, TV & Post Production
         </p>
-        <input
-          type="text"
-          value={company}
-          onChange={(e) => setCompany(e.target.value)}
-          maxLength={140}
-          placeholder="Company or production house name (for paid plans)"
-          aria-label="Company name"
-          className="input-inferno max-w-md mx-auto mt-4"
-        />
+        <p className="text-sm text-gray-400 max-w-xl mx-auto mt-2">
+          Paid licensing plans are not open yet. We are finishing the download and artist-payout system first, so nobody pays for something we cannot yet deliver. Artists will receive 70% of licensing fees, shared by how much their tracks are used.
+        </p>
         {error && (
           <div className="mt-4 p-3 bg-red-500/10 border border-red-500 rounded-lg text-red-500 text-sm max-w-md mx-auto">
             {error}
@@ -175,14 +152,14 @@ export default function LicensingPricing() {
 
             <button
               onClick={() => handleTierClick(tier.name)}
-              disabled={loading === tier.name}
+              disabled={loading === tier.name || tier.cta === 'Opening soon'}
               className={`
                 w-full font-bold py-3 px-6 rounded-lg transition-all duration-200
                 ${tier.popular 
                   ? 'bg-paradiso-gold hover:bg-paradiso-gold/80 text-black' 
                   : 'border-2 border-paradiso-gold hover:bg-paradiso-gold hover:text-black text-paradiso-gold'
                 }
-                ${loading === tier.name ? 'opacity-50 cursor-not-allowed' : ''}
+                ${loading === tier.name || tier.cta === 'Opening soon' ? 'opacity-50 cursor-not-allowed' : ''}
               `}
             >
               {loading === tier.name ? 'Processing...' : tier.cta}

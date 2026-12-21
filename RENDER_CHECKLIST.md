@@ -111,3 +111,6 @@ Names from an earlier setup do not match this repo. Do not rename or delete thes
 - [ ] Turn on two-factor sign-in on Render, GitHub, Stripe and the alert email account.
 - [ ] GitHub, Settings, Branches: protect `master`, require the `preflight` check, block force pushes.
 - [ ] Stripe: use restricted keys; never paste keys into chat.
+
+## Paid production-house licensing is closed on purpose
+Do NOT set `PRODUCTION_HOUSE_ENABLED` on the payment service. While it is unset, paid licensing sign-up is refused by the server and the pricing buttons say "Opening soon". It is turned on only after licensed downloads, usage records and the monthly 70% artist payout are built and have passed the checks.

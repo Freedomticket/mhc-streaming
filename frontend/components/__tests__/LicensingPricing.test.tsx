@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import LicensingPricing from '../LicensingPricing'
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }))
+jest.mock('@/src/lib/api', () => ({ api: { isAuthenticated: () => false, post: jest.fn() } }))
+
 describe('LicensingPricing Component', () => {
   it('renders the main heading', () => {
     render(<LicensingPricing />)
@@ -37,9 +40,14 @@ describe('LicensingPricing Component', () => {
   it('renders all CTA buttons', () => {
     render(<LicensingPricing />)
     expect(screen.getByText('Start Browsing')).toBeInTheDocument()
-    expect(screen.getByText('Get Basic')).toBeInTheDocument()
-    expect(screen.getByText('Go Pro')).toBeInTheDocument()
+    expect(screen.getAllByText('Opening soon')).toHaveLength(2)
     expect(screen.getByText('Contact Sales')).toBeInTheDocument()
+  })
+
+  it('paid plans cannot be bought yet (buttons are disabled)', () => {
+    render(<LicensingPricing />)
+    screen.getAllByText('Opening soon').forEach((b) => expect(b).toBeDisabled())
+    expect(screen.queryByLabelText('Company name')).not.toBeInTheDocument()
   })
 
   it('displays key features for each tier', () => {
@@ -59,29 +67,14 @@ describe('LicensingPricing Interactions', () => {
     render(<LicensingPricing />)
     
     const startBrowsingBtn = screen.getByText('Start Browsing')
-    const getBasicBtn = screen.getByText('Get Basic')
-    const goProBtn = screen.getByText('Go Pro')
     const contactSalesBtn = screen.getByText('Contact Sales')
     
     await user.click(startBrowsingBtn)
-    await user.click(getBasicBtn)
-    await user.click(goProBtn)
     await user.click(contactSalesBtn)
     
     // Verify buttons are still present after clicks (no navigation in test)
     expect(startBrowsingBtn).toBeInTheDocument()
-    expect(getBasicBtn).toBeInTheDocument()
-    expect(goProBtn).toBeInTheDocument()
     expect(contactSalesBtn).toBeInTheDocument()
-  })
-
-  it('Pro Tier button has special styling for most popular tier', () => {
-    render(<LicensingPricing />)
-    const goProBtn = screen.getByText('Go Pro')
-    const btnClasses = goProBtn.className
-    
-    // Pro tier should have gold background styling
-    expect(btnClasses).toContain('bg-paradiso-gold')
   })
 
   it('hover effects are applied to tier cards', () => {

@@ -56,6 +56,12 @@ export function createHybridRouter(stripe: Stripe | null): Router {
 
   router.post('/production-house/subscribe', authenticateToken, async (req: AuthRequest, res) => {
     try {
+      // Paid licensing stays closed until downloads, usage records and artist payouts are built and checked.
+      if (process.env.PRODUCTION_HOUSE_ENABLED !== 'true') {
+        return res.status(503).json(
+          errorResponse({ code: ERROR_CODES.PAYMENT_FAILED, message: 'Production-house licensing is not open yet.' })
+        );
+      }
       const userId = req.user!.userId;
       const tier = req.body?.tier as ProductionHouseTier;
       const companyName = typeof req.body?.companyName === 'string' ? req.body.companyName.trim().slice(0, 140) : '';
