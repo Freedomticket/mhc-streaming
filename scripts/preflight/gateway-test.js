@@ -37,9 +37,15 @@ setTimeout(async () => {
     delete seen[svc];
     const st = await call(m, u, { hello: 'world' });
     ok(st === 200, `${m} ${u} -> ${st}`);
-    ok(seen[svc] && seen[svc].url === u && seen[svc].body.includes('hello') && seen[svc].auth === 'Bearer t', `${m} ${u} reached ${svc} intact`);
+    ok(seen[svc] && seen[svc].url === (svc === 'media' ? u.replace(/^\/api\/media/, '') : u) && seen[svc].body.includes('hello') && seen[svc].auth === 'Bearer t', `${m} ${u} reached ${svc} intact`);
   }
   ok((await call('GET', '/api/media/library')) === 200, 'GET /api/media/library');
+  delete seen.media;
+  await call('GET', '/api/media/albums?page=2');
+  ok(seen.media && seen.media.url === '/albums?page=2', 'media gets /albums?page=2, got ' + (seen.media && seen.media.url));
+  delete seen.media;
+  await call('GET', '/api/media/stream/abc');
+  ok(seen.media && seen.media.url === '/stream/abc', 'media gets /stream/abc, got ' + (seen.media && seen.media.url));
   ok((await call('GET', '/health')) === 200, 'GET /health');
   console.log('gateway checks=', checks, 'fails=', fails);
   process.exit(0);

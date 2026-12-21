@@ -10,6 +10,13 @@ for (const [file, prefix] of [['auth.ts', '/api/auth'], ['account.ts', '/api/aut
   const src = fs.readFileSync(path.join(ROOT, 'services/auth-service/src/routes', file), 'utf8');
   for (const m of src.matchAll(/router\.(?:get|post|put|patch|delete)\(\s*'([^']+)'/g)) authPaths.add(prefix + m[1]);
 }
+// The gateway removes /api/media before forwarding, so the media service answers on short paths. Collect the first segment of every route it defines.
+const mediaBases = new Set();
+(function walkMedia(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+  const p = path.join(d, e.name); if (e.isDirectory()) { walkMedia(p); continue; }
+  if (!/\.ts$/.test(e.name) || /selfhosted/.test(e.name)) continue;
+  for (const m of fs.readFileSync(p, 'utf8').matchAll(/(?:app|router)\.(?:get|post|put|patch|delete|use)\(\s*'(\/[a-zA-Z-]+)/g)) mediaBases.add(m[1]);
+} })(path.join(ROOT, 'services/media-service/src'));
 // Known gaps: calls whose backend does not exist yet (add the path here, with a comment saying why). Empty = everything is wired.
 const KNOWN_GAPS = new Set([]);
 const files = [];
@@ -27,6 +34,10 @@ for (const f of files) {
     if ([...KNOWN_GAPS].some(g => url === g || (g.endsWith('/') && url.startsWith(g)))) continue;
     if (!first.startsWith('/api/') ) { if (![...KNOWN_GAPS].some(g => url.startsWith(g))) { fails++; console.log('  FAIL: no gateway route for', url, 'in', path.relative(ROOT, f)); } continue; }
     if (!mounts.has(first)) { fails++; console.log('  FAIL: gateway has no mount', first, 'for', url, 'in', path.relative(ROOT, f)); continue; }
+    if (first === '/api/media') {
+      const seg = '/' + (url.split('/').filter(Boolean)[2] || '');
+      if (seg !== '/' && !mediaBases.has(seg) && !KNOWN_GAPS.has(url)) { fails++; console.log('  FAIL: media-service has no route', url, 'in', path.relative(ROOT, f)); }
+    }
     if (first === '/api/auth' && !authPaths.has(url.replace(/\/$/, '')) && !KNOWN_GAPS.has(url)) { fails++; console.log('  FAIL: auth-service has no route', url, 'in', path.relative(ROOT, f)); }
   }
 }

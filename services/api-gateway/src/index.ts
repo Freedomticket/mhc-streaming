@@ -82,6 +82,8 @@ app.use(
   createProxyMiddleware({
     target: MEDIA_SERVICE_URL,
     changeOrigin: true,
+    // The media service answers on short paths (/albums, /upload, /library). Every other service keeps its /api prefix.
+    pathRewrite: { '^/api/media': '' },
     onError: (err, req, res) => {
       console.error('Media service proxy error:', err);
       res.status(503).json({
