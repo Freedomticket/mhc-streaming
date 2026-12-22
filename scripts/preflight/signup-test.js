@@ -1,0 +1,35 @@
+// The sign-up form must catch, in plain words, everything the server would reject, and clean what phones mangle.
+const path = require('path'); const fs = require('fs');
+const ROOT = process.env.ROOT || process.cwd();
+const req2 = (m) => require(require.resolve(m, { paths: [path.join(ROOT, 'services/auth-service'), path.join(ROOT, 'packages/common'), ROOT] }));
+const ts = req2('typescript'); const common = req2('@mhc/common');
+const m = { exports: {} };
+new Function('module', 'exports', ts.transpileModule(fs.readFileSync(path.join(ROOT, 'frontend/src/lib/signup.ts'), 'utf8'), { compilerOptions: { module: 'commonjs', target: 'es2019' } }).outputText)(m, m.exports);
+const { cleanSignup, signupProblem, serverProblem } = m.exports;
+let fails = 0; const ok = (n, c) => { if (!c) { fails++; console.log('FAIL', n); } };
+const good = { username: 'artist_one', email: 'me@example.com', password: 'Str0ng!Passw0rd', confirmPassword: 'Str0ng!Passw0rd' };
+ok('a good form passes', signupProblem(good) === null);
+const bad = (o) => signupProblem({ ...good, ...o });
+ok('short username', /at least 3/.test(bad({ username: 'ab' })));
+ok('long username', /20 characters/.test(bad({ username: 'a'.repeat(21) })));
+ok('username with a space', /no spaces/.test(bad({ username: 'my name' })));
+ok('bad email', /valid email/.test(bad({ email: 'nope' })));
+ok('short password', /at least 12/.test(bad({ password: 'Sh0rt!', confirmPassword: 'Sh0rt!' })));
+ok('no capital', /capital/.test(bad({ password: 'str0ng!passw0rd', confirmPassword: 'str0ng!passw0rd' })));
+ok('no lowercase', /lowercase/.test(bad({ password: 'STR0NG!PASSW0RD', confirmPassword: 'STR0NG!PASSW0RD' })));
+ok('no number', /number/.test(bad({ password: 'Strong!Password', confirmPassword: 'Strong!Password' })));
+ok('no symbol', /symbol/.test(bad({ password: 'Str0ngPassw0rdd', confirmPassword: 'Str0ngPassw0rdd' })));
+ok('passwords differ', /do not match/.test(bad({ confirmPassword: 'Different1!Passw0rd' })));
+ok('a trailing space on the email is cleaned, not rejected', signupProblem({ ...good, email: ' Me@Example.com ' }) === null && cleanSignup({ username: ' a ', email: ' Me@Example.COM ' }).email === 'me@example.com');
+// the form and the server agree: whatever the form accepts, the server accepts, and the other way round
+const cases = []; const pw = ['Str0ng!Passw0rd', 'short', 'alllowercase1!x', 'ALLUPPERCASE1!X', 'NoNumbers!Here!', 'NoSymbols1Here12', 'Ok1!Ok1!Ok1!Ok1!', 'a'.repeat(130)];
+const un = ['artist_one', 'ab', 'bad name', 'a'.repeat(21), 'good-name', 'weird$']; const em = ['me@example.com', 'nope', 'a@b', 'x y@z.com'];
+for (const p of pw) for (const u of un) for (const e of em) cases.push({ username: u, email: e, password: p, confirmPassword: p });
+let agree = true, firstDisagree = '';
+for (const c of cases) { const form = signupProblem(c) === null; const server = common.registerSchema.safeParse({ username: c.username, email: cleanSignup(c).email, password: c.password }).success; if (form !== server) { agree = false; firstDisagree = firstDisagree || JSON.stringify(c); } }
+ok('the form accepts exactly what the server accepts (' + cases.length + ' combinations) ' + firstDisagree, agree);
+// server messages
+ok('server details become a readable list', serverProblem({ error: { message: 'Validation failed', details: [{ message: 'Password must contain at least one number' }, { message: 'Password must contain at least one number' }, { message: 'Username can only contain letters' }] } }) === 'Password must contain at least one number Username can only contain letters');
+ok('falls back to the plain message', serverProblem({ error: { message: 'Email already in use' } }) === 'Email already in use' && serverProblem({ message: 'Nope' }) === 'Nope');
+ok('nothing to say gives null', serverProblem({}) === null && serverProblem(undefined) === null);
+console.log('signup fails=', fails); process.exit(fails ? 1 : 0);

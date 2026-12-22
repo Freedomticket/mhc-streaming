@@ -23,7 +23,7 @@ export default function LoginPage() {
     try {
       console.log('📤 Sending POST to /api/auth/login');
       const { data } = await api.post('/api/auth/login', {
-        email,
+        email: email.trim().toLowerCase(),
         password,
       })
 

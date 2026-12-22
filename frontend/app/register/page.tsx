@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { cleanSignup, signupProblem, serverProblem } from '@/src/lib/signup'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
@@ -35,13 +36,9 @@ export default function RegisterPage() {
       return
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match')
-      return
-    }
-
-    if (formData.password.length < 12) {
-      setError('Password must be at least 12 characters')
+    const problem = signupProblem(formData)
+    if (problem) {
+      setError(problem)
       return
     }
 
@@ -49,8 +46,8 @@ export default function RegisterPage() {
 
     try {
       const { data } = await api.post('/api/auth/register', {
-        username: formData.username,
-        email: formData.email,
+        username: cleanSignup(formData).username,
+        email: cleanSignup(formData).email,
         password: formData.password,
         realm,
       })
@@ -68,11 +65,7 @@ export default function RegisterPage() {
       } else if (err.response.status >= 500) {
         setError(`Server error (${err.response.status}). Please try again later.`)
       } else {
-        setError(
-          err.response?.data?.message ||
-          err.response?.data?.error?.message ||
-          'Registration failed. Please try again.'
-        )
+        setError(serverProblem(err.response?.data) || 'Registration failed. Please try again.')
       }
     } finally {
       setLoading(false)
@@ -179,7 +172,7 @@ export default function RegisterPage() {
                   value={formData.password}
                   onChange={handleChange}
                   className="input-inferno pr-10"
-                  placeholder="Min. 12 characters"
+                  placeholder="12+ characters, with A-z, 0-9 and a symbol"
                   disabled={loading}
                 />
                 <button
@@ -200,7 +193,7 @@ export default function RegisterPage() {
                   )}
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mt-1">Must be at least 12 characters with a special character</p>
+              <p className="text-xs text-gray-500 mt-1">At least 12 characters, with a capital letter, a lowercase letter, a number and a symbol</p>
             </div>
 
             <div>
