@@ -20,7 +20,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
+          <nav className="hidden xl:flex items-center space-x-5 whitespace-nowrap">
             <Link href="/browse" className="link-inferno text-sm font-semibold">
               Browse
             </Link>
@@ -51,13 +51,20 @@ export default function Header() {
             <Link href="/dashboard" className="link-inferno text-sm font-semibold">
               Dashboard
             </Link>
+            <Link
+              href="/my-support"
+              className="block text-white hover:text-paradiso-gold transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              My Support
+            </Link>
             <Link href="/my-support" className="link-inferno text-sm font-semibold">
               My Support
             </Link>
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden xl:flex items-center space-x-3 whitespace-nowrap">
             <Link href="/login" className="btn-secondary-inferno">
               Sign In
             </Link>
@@ -69,7 +76,7 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden text-white p-2 hover:text-paradiso-gold transition-colors"
+            className="xl:hidden text-white p-2 hover:text-paradiso-gold transition-colors"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? (
@@ -87,7 +94,7 @@ export default function Header() {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-inferno-border bg-black/95 backdrop-blur-md">
+        <div className="xl:hidden border-t border-inferno-border bg-black/95 backdrop-blur-md">
           <div className="container-responsive py-4 space-y-4">
             <Link
               href="/browse"
@@ -137,6 +144,20 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
             >
               For Creators
+            </Link>
+            <Link
+              href="/albums"
+              className="block text-white hover:text-paradiso-gold transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Albums
+            </Link>
+            <Link
+              href="/library"
+              className="block text-white hover:text-paradiso-gold transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Library
             </Link>
             <Link
               href="/dashboard"
