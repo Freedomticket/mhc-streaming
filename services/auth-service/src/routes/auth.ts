@@ -100,6 +100,7 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     const personKey = personKeyFromEmail(validatedData.email);
     const accountsForPerson = await prisma.user.count({ where: { personKey } });
     if (accountsForPerson >= MAX_ACCOUNTS_PER_PERSON) {
+      console.warn('[register] too many accounts for one person', { accountsForPerson });
       return res.status(HTTP_STATUS.CONFLICT).json(
         errorResponse({
           code: ERROR_CODES.USER_ALREADY_EXISTS,
@@ -119,6 +120,7 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     });
     
     if (existingUser) {
+      console.warn('[register] conflict', { sameEmail: existingUser.email === validatedData.email, sameUsername: existingUser.username === validatedData.username });
       // Only the username matched: say so. Usernames are public, so this reveals nothing about who has an email on file.
       if (existingUser.email !== validatedData.email) {
         return res.status(HTTP_STATUS.CONFLICT).json(
