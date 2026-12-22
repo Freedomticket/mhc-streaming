@@ -30,3 +30,7 @@ Kept in the repo because Claude has no memory between sessions. Add to this file
 - Stripe test-mode payments end to end; webhooks; JWT_SECRET 48+ characters.
 - Vetted illegal-content scanning vendor (and NCMEC reporting) before real traffic.
 - A "Registering your work" page (artists register their own work; we point them to the PROs).
+
+## Gallery art (new pieces wanted)
+- Current gallery: 18 pieces, 6 per realm, in `frontend/app/gallery/page.tsx`; images in `frontend/public/images/gallery/`.
+- Wanted: 4 to 6 new high-contrast pieces, mostly Paradiso, in a different look from the sepia engravings (see prompts given in chat). To add one: save as WebP about 900x1200 (3:4 portrait), add a line to `galleryItems` with `dim: 0.8` and adjust.
