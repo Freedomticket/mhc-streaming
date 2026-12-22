@@ -116,6 +116,13 @@ export default function RegisterPage() {
           {error && (
             <div className="bg-red-900/50 border border-red-600 text-red-200 px-4 py-3 rounded-lg text-sm">
               {error}
+              {/already registered|too many accounts/i.test(error) && (
+                <p className="mt-2">
+                  <a href="/login" className="underline font-semibold">Sign in</a>
+                  {' · '}
+                  <a href="/forgot-password" className="underline font-semibold">Forgot password</a>
+                </p>
+              )}
             </div>
           )}
 

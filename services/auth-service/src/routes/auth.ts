@@ -120,6 +120,19 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     });
     
     if (existingUser) {
+      // Sign-up that is repeated (a slow phone, a page that errored after the account was saved) must never lock a
+      // person out of their own account: same email AND the right password for it just signs them in.
+      if (existingUser.email === validatedData.email && existingUser.passwordHash &&
+          (await comparePassword(validatedData.password, existingUser.passwordHash))) {
+        const tokens = generateTokens({ userId: existingUser.id, email: existingUser.email, role: existingUser.role });
+        const { passwordHash: _ph, ...safeUser } = existingUser as any;
+        return res.status(HTTP_STATUS.OK).json(
+          successResponse({
+            user: { id: safeUser.id, email: safeUser.email, username: safeUser.username, displayName: safeUser.displayName, avatar: safeUser.avatar, role: safeUser.role, realm: safeUser.realm, isFounder: safeUser.isFounder, createdAt: safeUser.createdAt },
+            ...tokens,
+          })
+        );
+      }
       console.warn('[register] conflict', { sameEmail: existingUser.email === validatedData.email, sameUsername: existingUser.username === validatedData.username });
       // Only the username matched: say so. Usernames are public, so this reveals nothing about who has an email on file.
       if (existingUser.email !== validatedData.email) {
