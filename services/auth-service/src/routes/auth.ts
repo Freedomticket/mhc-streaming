@@ -149,6 +149,15 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
       );
     }
 
+    // Make sure sign-in tokens can be issued BEFORE saving anything, so a missing JWT secret
+    // can never leave a saved account behind with an error screen.
+    try {
+      generateTokens({ userId: 'preflight', email: validatedData.email, role: 'USER' as any });
+    } catch (tokenErr: any) {
+      console.error('[register] cannot issue tokens, check JWT_SECRET and JWT_REFRESH_SECRET on this service:', tokenErr?.message);
+      return res.status(503).json(errorResponse({ code: ERROR_CODES.INTERNAL_ERROR, message: 'Sign-up is temporarily unavailable. Nothing was saved. Please try again later.' }));
+    }
+
     // Hash password
     const passwordHash = await hashPassword(validatedData.password);
 
