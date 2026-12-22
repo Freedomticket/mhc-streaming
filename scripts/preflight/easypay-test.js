@@ -34,6 +34,12 @@ const askedInCents = /\b(in|of) cents\b|\bcents\b\)? to confirm|\btype\b[^'"`]*\
 const wording = [...walk(path.join(ROOT, 'frontend/app')), ...walk(path.join(ROOT, 'services/payment-service/src'))].filter((f) => fs.readFileSync(f, 'utf8').split('\n').some((line) => !/^\s*(\/\/|\*|\/\*)/.test(line) && askedInCents.test(line.replace(/\s\/\/ [^\n]*$/, ''))));
 ok('no screen or message asks anyone to type or think in cents: ' + wording.join(','), wording.length === 0);
 
+// the header lists each page once in the wide bar and once in the menu
+{ const h = fs.readFileSync(path.join(ROOT, 'frontend/app/components/Header.tsx'), 'utf8'); const cut = h.indexOf('xl:hidden border-t');
+  const dup = (part) => { const seen = {}; for (const m of part.matchAll(/href="(\/[a-z-]*)"/g)) seen[m[1]] = (seen[m[1]] || 0) + 1; return Object.entries(seen).filter(([k, n]) => n > 1 && k !== '/').map(([k]) => k); };
+  ok('header: no page is listed twice in the wide bar (' + dup(h.slice(0, cut)).join(',') + ')', dup(h.slice(0, cut)).length === 0);
+  ok('header: no page is listed twice in the menu (' + dup(h.slice(cut)).join(',') + ')', dup(h.slice(cut)).length === 0); }
+
 const B = express(); B.use('/pay', purchases.createPurchaseRouter(null));
 const s = B.listen(0);
 (async () => {

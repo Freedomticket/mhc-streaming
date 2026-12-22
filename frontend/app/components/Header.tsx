@@ -51,13 +51,6 @@ export default function Header() {
             <Link href="/dashboard" className="link-inferno text-sm font-semibold">
               Dashboard
             </Link>
-            <Link
-              href="/my-support"
-              className="block text-white hover:text-paradiso-gold transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              My Support
-            </Link>
             <Link href="/my-support" className="link-inferno text-sm font-semibold">
               My Support
             </Link>
@@ -165,6 +158,13 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(false)}
             >
               Dashboard
+            </Link>
+            <Link
+              href="/my-support"
+              className="block text-white hover:text-paradiso-gold transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              My Support
             </Link>
             <div className="pt-4 border-t border-inferno-border space-y-3">
               <Link
