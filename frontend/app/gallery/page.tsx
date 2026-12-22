@@ -6,14 +6,29 @@ import Image from 'next/image'
 
 type Realm = 'all' | 'inferno' | 'purgatorio' | 'paradiso'
 
+// 18 pieces, six per realm, interleaved so every row mixes dark and light. `dim` evens out how bright each piece looks on its card.
 const galleryItems = [
-  { id: 1, title: 'Descent I', realm: 'inferno', image: '/images/img1.webp', description: 'A journey into the first circle' },
-  { id: 2, title: 'Ascent II', realm: 'purgatorio', image: '/images/img10.webp', description: 'The mountain of purification' },
-  { id: 3, title: 'Sphere III', realm: 'paradiso', image: '/images/img17.webp', description: 'Radiant spheres of heaven' },
-  { id: 4, title: 'The Dark Wood', realm: 'inferno', image: '/images/img1.webp', description: 'Lost in the dark forest' },
-  { id: 5, title: 'Purgation', realm: 'purgatorio', image: '/images/img10.webp', description: 'Cleansing through fire' },
-  { id: 6, title: 'The Empyrean', realm: 'paradiso', image: '/images/img17.webp', description: 'The highest heaven' },
+  { id: 1, title: 'The Gate', realm: 'inferno', image: '/images/gallery/inferno-gate.webp', description: 'The threshold of the first circle', dim: 0.9 },
+  { id: 2, title: 'The Gate of Purgatory', realm: 'purgatorio', image: '/images/gallery/purgatorio-door.webp', description: 'An angel keeps the door to the mountain', dim: 1.0 },
+  { id: 3, title: 'The Radiant Host', realm: 'paradiso', image: '/images/gallery/paradiso-host.webp', description: 'Light beyond the spheres', dim: 0.62 },
+  { id: 4, title: 'Abandon All Hope', realm: 'inferno', image: '/images/gallery/inferno-abandon.webp', description: 'Where the descent begins', dim: 1.0 },
+  { id: 5, title: 'The Stair', realm: 'purgatorio', image: '/images/gallery/purgatorio-stair.webp', description: 'A narrow climb toward the light', dim: 0.86 },
+  { id: 6, title: 'The White Rose', realm: 'paradiso', image: '/images/gallery/paradiso-rose.webp', description: 'The great rose of the blessed', dim: 0.64 },
+  { id: 7, title: 'The Burning Soul', realm: 'inferno', image: '/images/gallery/inferno-flame.webp', description: 'A figure standing in the flames', dim: 1.0 },
+  { id: 8, title: 'The Bowed', realm: 'purgatorio', image: '/images/gallery/purgatorio-bowed.webp', description: 'Souls lying humbled on the ground', dim: 0.83 },
+  { id: 9, title: 'The Golden Ladder', realm: 'paradiso', image: '/images/gallery/paradiso-ladder.webp', description: 'A stair of angels into the light', dim: 0.92 },
+  { id: 10, title: 'The Descent', realm: 'inferno', image: '/images/gallery/inferno-descent.webp', description: 'Two travelers pass through the dark circles', dim: 1.0 },
+  { id: 11, title: 'Carrying the Weight', realm: 'purgatorio', image: '/images/gallery/purgatorio-weight.webp', description: 'Stones borne in humility', dim: 0.89 },
+  { id: 12, title: 'The Cross of Light', realm: 'paradiso', image: '/images/gallery/paradiso-cross.webp', description: 'A shining cross held by angels', dim: 0.88 },
+  { id: 13, title: 'The River of Mire', realm: 'inferno', image: '/images/gallery/inferno-mire.webp', description: 'Souls sunk in the marsh', dim: 1.0 },
+  { id: 14, title: 'The Climb', realm: 'purgatorio', image: '/images/gallery/purgatorio-climb.webp', description: 'A helping hand on the mountain', dim: 0.75 },
+  { id: 15, title: 'The Eagle', realm: 'paradiso', image: '/images/gallery/paradiso-eagle.webp', description: 'Justice shown in the light', dim: 0.84 },
+  { id: 16, title: 'The Edge of the Pit', realm: 'inferno', image: '/images/gallery/inferno-edge.webp', description: 'Looking down on the damned', dim: 0.74 },
+  { id: 17, title: 'The Penitents', realm: 'purgatorio', image: '/images/gallery/purgatorio-penitents.webp', description: 'Souls at prayer', dim: 1.0 },
+  { id: 18, title: 'Gentle Faces', realm: 'paradiso', image: '/images/gallery/paradiso-faces.webp', description: 'The blessed in the light', dim: 0.51 },
 ]
+
+const filterFor = (realm: string, dim: number) => `brightness(${dim}) saturate(${realm === 'purgatorio' ? 0.8 : 1})`
 
 export default function GalleryPage() {
   const [selectedRealm, setSelectedRealm] = useState<Realm>('all')
@@ -84,10 +99,10 @@ export default function GalleryPage() {
                   alt={item.title}
                   fill
                   className="object-cover"
-                  style={{ filter: 'brightness(0.4)', transition: 'filter .4s' }}
-                  sizes="300px"
-                  onMouseOver={e => (e.currentTarget.style.filter = 'brightness(0.6)')}
-                  onMouseOut={e => (e.currentTarget.style.filter = 'brightness(0.4)')}
+                  style={{ filter: filterFor(item.realm, item.dim), transition: 'filter .4s' }}
+                  sizes="(max-width: 600px) 100vw, 300px"
+                  onMouseOver={e => (e.currentTarget.style.filter = filterFor(item.realm, Math.min(1.2, item.dim + 0.2)))}
+                  onMouseOut={e => (e.currentTarget.style.filter = filterFor(item.realm, item.dim))}
                 />
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, #000 0%, transparent 60%)' }} />
                 <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 16px' }}>
