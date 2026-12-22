@@ -48,6 +48,9 @@ export default function GalleryPage() {
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0' }}>
       <style jsx global>{`
         .gallery-cinzel { font-family: 'Cinzel Variable', serif; }
+        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: #111; }
+        @media (max-width: 900px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 520px) { .gallery-grid { grid-template-columns: 1fr; } }
         .gallery-card { background: #0a0a0a; border: 1px solid #1a1a1a; transition: all .3s; cursor: pointer; }
         .gallery-card:hover { border-color: #333; transform: translateY(-2px); }
         .gallery-realm-btn { font-family: 'Cinzel Variable', serif; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; padding: 8px 20px; border: 1px solid #1e1e1e; background: transparent; color: #444; cursor: pointer; transition: all .2s; }
@@ -90,7 +93,7 @@ export default function GalleryPage() {
 
       {/* Grid */}
       <section style={{ padding: '48px 32px', maxWidth: '1200px', margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))', gap: '2px', background: '#111' }}>
+        <div className="gallery-grid">
           {filtered.map(item => (
             <div key={item.id} className="gallery-card" onClick={() => setSelected(item)}>
               <div style={{ aspectRatio: '3/4', position: 'relative', overflow: 'hidden' }}>
