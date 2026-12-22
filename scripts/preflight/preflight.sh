@@ -93,6 +93,7 @@ if ROOT="$ROOT" node "$HERE/licensing-test.js" 2>/dev/null | tail -1 | grep -q "
 if ROOT="$ROOT" node "$HERE/easypay-test.js" 2>/dev/null | tail -1 | grep -q "easypay fails= 0"; then echo "  ok   easy pay: split lines, dollar fields, who is paid"; else fail "easy pay: split lines, dollar fields, who is paid"; fi
 if ROOT="$ROOT" node "$HERE/prorights-test.js" 2>/dev/null | tail -1 | grep -q "prorights fails= 0"; then echo "  ok   PRO-registered pause (one tap, nothing deleted, burst alert)"; else fail "PRO-registered pause (one tap, nothing deleted, burst alert)"; fi
 if ROOT="$ROOT" node "$HERE/signup-test.js" 2>/dev/null | tail -1 | grep -q "signup fails= 0"; then echo "  ok   sign-up form says exactly what is wrong"; else fail "sign-up form says exactly what is wrong"; fi
+if ROOT="$ROOT" node "$HERE/register-test.js" 2>/dev/null | tail -1 | grep -q "register fails= 0"; then echo "  ok   sign-up: new people get in, clear messages"; else fail "sign-up: new people get in, clear messages"; fi
 if ROOT="$ROOT" node "$HERE/intake-test.js" 2>/dev/null | tail -1 | grep -q "intake fails= 0"; then echo "  ok   creator application"; else fail "creator application"; fi
 if ROOT="$ROOT" node "$HERE/reserve-unit.js" 2>/dev/null | tail -1 | grep -q "reserve fails= 0"; then echo "  ok   operating reserve"; else fail "operating reserve"; fi
 if ROOT="$ROOT" node "$HERE/payouts-test.js" 2>/dev/null | tail -3 | grep -q "payouts fails= 0"; then echo "  ok   creator payouts (Stripe Connect)"; else fail "creator payouts (Stripe Connect)"; fi

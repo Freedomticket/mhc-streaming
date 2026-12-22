@@ -119,6 +119,15 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     });
     
     if (existingUser) {
+      // Only the username matched: say so. Usernames are public, so this reveals nothing about who has an email on file.
+      if (existingUser.email !== validatedData.email) {
+        return res.status(HTTP_STATUS.CONFLICT).json(
+          errorResponse({
+            code: ERROR_CODES.USER_ALREADY_EXISTS,
+            message: 'That username is already taken. Please choose a different one.',
+          })
+        );
+      }
       return res.status(HTTP_STATUS.CONFLICT).json(
         errorResponse({
           code: ERROR_CODES.USER_ALREADY_EXISTS,
