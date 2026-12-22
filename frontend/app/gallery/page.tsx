@@ -10,10 +10,10 @@ type Realm = 'all' | 'inferno' | 'purgatorio' | 'paradiso'
 const galleryItems = [
   { id: 1, title: 'The Gate', realm: 'inferno', image: '/images/gallery/inferno-gate.webp', description: 'The threshold of the first circle', dim: 0.9 },
   { id: 2, title: 'The Gate of Purgatory', realm: 'purgatorio', image: '/images/gallery/purgatorio-door.webp', description: 'An angel keeps the door to the mountain', dim: 1.0 },
-  { id: 3, title: 'The Radiant Host', realm: 'paradiso', image: '/images/gallery/paradiso-host.webp', description: 'Light beyond the spheres', dim: 0.62 },
+  { id: 3, title: 'Rising with Beatrice', realm: 'paradiso', image: '/images/gallery/paradiso-ascent.webp', description: 'Two figures lifted into the light', dim: 0.85 },
   { id: 4, title: 'Abandon All Hope', realm: 'inferno', image: '/images/gallery/inferno-abandon.webp', description: 'Where the descent begins', dim: 1.0 },
   { id: 5, title: 'The Stair', realm: 'purgatorio', image: '/images/gallery/purgatorio-stair.webp', description: 'A narrow climb toward the light', dim: 0.86 },
-  { id: 6, title: 'The White Rose', realm: 'paradiso', image: '/images/gallery/paradiso-rose.webp', description: 'The great rose of the blessed', dim: 0.64 },
+  { id: 6, title: 'The Circles of the Blessed', realm: 'paradiso', image: '/images/gallery/paradiso-circles.webp', description: 'Saints gathered around the light', dim: 0.85 },
   { id: 7, title: 'The Burning Soul', realm: 'inferno', image: '/images/gallery/inferno-flame.webp', description: 'A figure standing in the flames', dim: 1.0 },
   { id: 8, title: 'The Bowed', realm: 'purgatorio', image: '/images/gallery/purgatorio-bowed.webp', description: 'Souls lying humbled on the ground', dim: 0.83 },
   { id: 9, title: 'The Golden Ladder', realm: 'paradiso', image: '/images/gallery/paradiso-ladder.webp', description: 'A stair of angels into the light', dim: 0.92 },
@@ -22,10 +22,10 @@ const galleryItems = [
   { id: 12, title: 'The Cross of Light', realm: 'paradiso', image: '/images/gallery/paradiso-cross.webp', description: 'A shining cross held by angels', dim: 0.88 },
   { id: 13, title: 'The River of Mire', realm: 'inferno', image: '/images/gallery/inferno-mire.webp', description: 'Souls sunk in the marsh', dim: 1.0 },
   { id: 14, title: 'The Climb', realm: 'purgatorio', image: '/images/gallery/purgatorio-climb.webp', description: 'A helping hand on the mountain', dim: 0.75 },
-  { id: 15, title: 'The Eagle', realm: 'paradiso', image: '/images/gallery/paradiso-eagle.webp', description: 'Justice shown in the light', dim: 0.84 },
+  { id: 15, title: 'The River of Light', realm: 'paradiso', image: '/images/gallery/paradiso-river.webp', description: 'Gold light flowing between the flowers', dim: 0.85 },
   { id: 16, title: 'The Edge of the Pit', realm: 'inferno', image: '/images/gallery/inferno-edge.webp', description: 'Looking down on the damned', dim: 0.74 },
   { id: 17, title: 'The Penitents', realm: 'purgatorio', image: '/images/gallery/purgatorio-penitents.webp', description: 'Souls at prayer', dim: 1.0 },
-  { id: 18, title: 'Gentle Faces', realm: 'paradiso', image: '/images/gallery/paradiso-faces.webp', description: 'The blessed in the light', dim: 0.51 },
+  { id: 18, title: 'Reaching for the Star', realm: 'paradiso', image: '/images/gallery/paradiso-reach.webp', description: 'One hand toward the light', dim: 1.0 },
 ]
 
 const filterFor = (realm: string, dim: number) => `brightness(${dim}) saturate(${realm === 'purgatorio' ? 0.8 : 1})`
