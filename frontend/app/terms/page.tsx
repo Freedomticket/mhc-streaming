@@ -152,7 +152,7 @@ export default function TermsOfServicePage() {
                 Sovereign Sound Vault Publishing LLC earns only when you earn.
               </p>
               <p className="text-gray-400 text-sm">
-                MHC Streaming is a non-PRO platform. If you register a track with a PRO on your own, press &quot;This track is now registered with a PRO&quot; on that track&apos;s page in Releases.
+                MHC Streaming is a non-PRO platform. If you register a track with a PRO on your own, press &quot;This track is now registered with a PRO&quot; on that track&apos;s page in Releases. More on this is on the Registering your work page.
                 That pauses streaming and sales for that one track. Nothing is deleted, nothing is held against you, and your earnings are untouched. Licensing money is held for 30 days after each month ends, so a late rights claim can be settled.
               </p>
             </div>

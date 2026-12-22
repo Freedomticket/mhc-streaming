@@ -27,6 +27,7 @@ export default function Footer() {
               <Link href="/browse" className="block text-sm text-gray-500 hover:text-white transition-colors">Browse</Link>
               <Link href="/charter" className="block text-sm text-gray-500 hover:text-white transition-colors">Charter</Link>
               <Link href="/supervisors" className="block text-sm text-gray-500 hover:text-white transition-colors">Supervisors</Link>
+              <Link href="/registering-your-work" className="block text-sm text-gray-500 hover:text-white transition-colors">Registering your work</Link>
             </div>
           </div>
 
