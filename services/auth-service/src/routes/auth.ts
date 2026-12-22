@@ -122,7 +122,7 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
       return res.status(HTTP_STATUS.CONFLICT).json(
         errorResponse({
           code: ERROR_CODES.USER_ALREADY_EXISTS,
-          message: 'User with this email or username already exists',
+          message: 'That email or username is already registered. If it is yours, sign in instead, or use Forgot password. If not, choose a different username.',
         })
       );
     }
