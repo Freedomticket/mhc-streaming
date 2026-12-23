@@ -63,6 +63,11 @@ class ApiClient {
       async (error: AxiosError<ApiErrorResponse>) => {
         const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
 
+        // A 401 from the sign-in / sign-up / password calls means "wrong details", NOT "session expired".
+        // Never refresh or reload the page for those: the person must see the real message.
+        const isCredentialCall = /\/api\/auth\/(login|register|refresh|forgot-password|reset-password)/.test(String(originalRequest?.url || ''));
+        if (isCredentialCall) return Promise.reject(error);
+
         // If 401 and not already retried
         if (error.response?.status === 401 && !originalRequest._retry) {
           if (this.isRefreshing) {
@@ -196,7 +201,7 @@ class ApiClient {
   logout() {
     this.clearTokens();
     // Redirect to login if in browser
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !/^\/(login|register)/.test(window.location.pathname)) {
       window.location.href = '/login';
     }
   }

@@ -32,4 +32,7 @@ ok('the form accepts exactly what the server accepts (' + cases.length + ' combi
 ok('server details become a readable list', serverProblem({ error: { message: 'Validation failed', details: [{ message: 'Password must contain at least one number' }, { message: 'Password must contain at least one number' }, { message: 'Username can only contain letters' }] } }) === 'Password must contain at least one number Username can only contain letters');
 ok('falls back to the plain message', serverProblem({ error: { message: 'Email already in use' } }) === 'Email already in use' && serverProblem({ message: 'Nope' }) === 'Nope');
 ok('nothing to say gives null', serverProblem({}) === null && serverProblem(undefined) === null);
+{ const src = require('fs').readFileSync(require('path').join(process.env.ROOT || process.cwd(), 'frontend/src/lib/api.ts'), 'utf8');
+  ok('a wrong password on login must NOT trigger the session-expired reload', /if \(isCredentialCall\) return Promise\.reject\(error\)/.test(src) && /login\|register\|refresh/.test(src) && src.indexOf('isCredentialCall') < src.indexOf('status === 401 && !originalRequest._retry'));
+  ok('logout never reloads the login or register page it is already on', /!\/\^\\\/\(login\|register\)\/\.test\(window\.location\.pathname\)/.test(src)); }
 console.log('signup fails=', fails); process.exit(fails ? 1 : 0);
