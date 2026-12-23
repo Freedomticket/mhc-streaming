@@ -35,4 +35,8 @@ ok('nothing to say gives null', serverProblem({}) === null && serverProblem(unde
 { const src = require('fs').readFileSync(require('path').join(process.env.ROOT || process.cwd(), 'frontend/src/lib/api.ts'), 'utf8');
   ok('a wrong password on login must NOT trigger the session-expired reload', /if \(isCredentialCall\) return Promise\.reject\(error\)/.test(src) && /login\|register\|refresh/.test(src) && src.indexOf('isCredentialCall') < src.indexOf('status === 401 && !originalRequest._retry'));
   ok('logout never reloads the login or register page it is already on', /!\/\^\\\/\(login\|register\)\/\.test\(window\.location\.pathname\)/.test(src)); }
+{ const fs = require('fs'), pa = require('path'), R = process.env.ROOT || process.cwd();
+  const lg = fs.readFileSync(pa.join(R, 'frontend/app/login/page.tsx'), 'utf8'), hd = fs.readFileSync(pa.join(R, 'frontend/app/components/Header.tsx'), 'utf8');
+  ok('login has a show/hide password button', /showPassword \? 'text' : 'password'/.test(lg) && /Show password/.test(lg));
+  ok('the top bar shows Sign Out (not Sign In) once signed in', /signedIn \?/.test(hd) && /Sign Out/.test(hd) && /access_token/.test(hd)); }
 console.log('signup fails=', fails); process.exit(fails ? 1 : 0);

@@ -1,10 +1,20 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [signedIn, setSignedIn] = useState(false)
+
+  useEffect(() => {
+    try { setSignedIn(!!localStorage.getItem('access_token')) } catch { setSignedIn(false) }
+  }, [])
+
+  const signOut = () => {
+    try { localStorage.removeItem('access_token'); localStorage.removeItem('refresh_token'); localStorage.removeItem('user') } catch {}
+    window.location.href = '/'
+  }
 
   return (
     <header className="nav-inferno sticky top-0 z-50">
@@ -20,7 +30,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center space-x-5 whitespace-nowrap">
+          <nav className="hidden 2xl:flex items-center space-x-5 whitespace-nowrap">
             <Link href="/browse" className="link-inferno text-sm font-semibold">
               Browse
             </Link>
@@ -57,19 +67,27 @@ export default function Header() {
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden xl:flex items-center space-x-3 whitespace-nowrap">
-            <Link href="/login" className="btn-secondary-inferno">
-              Sign In
-            </Link>
-            <Link href="/register" className="btn-inferno">
-              Start Creating
-            </Link>
+          <div className="hidden 2xl:flex items-center space-x-3 whitespace-nowrap">
+            {signedIn ? (
+              <button type="button" onClick={signOut} className="btn-secondary-inferno">
+                Sign Out
+              </button>
+            ) : (
+              <>
+                <Link href="/login" className="btn-secondary-inferno">
+                  Sign In
+                </Link>
+                <Link href="/register" className="btn-inferno">
+                  Start Creating
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden text-white p-2 hover:text-paradiso-gold transition-colors"
+            className="2xl:hidden text-white p-2 hover:text-paradiso-gold transition-colors"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? (
@@ -87,7 +105,7 @@ export default function Header() {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="xl:hidden border-t border-inferno-border bg-black/95 backdrop-blur-md">
+        <div className="2xl:hidden border-t border-inferno-border bg-black/95 backdrop-blur-md">
           <div className="container-responsive py-4 space-y-4">
             <Link
               href="/browse"
@@ -167,20 +185,28 @@ export default function Header() {
               My Support
             </Link>
             <div className="pt-4 border-t border-inferno-border space-y-3">
-              <Link
-                href="/login"
-                className="block btn-secondary-inferno text-center"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="block btn-inferno text-center"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Start Creating
-              </Link>
+              {signedIn ? (
+                <button type="button" onClick={signOut} className="block w-full btn-secondary-inferno text-center">
+                  Sign Out
+                </button>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="block btn-secondary-inferno text-center"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="block btn-inferno text-center"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Start Creating
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
