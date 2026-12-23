@@ -110,14 +110,10 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     }
 
     // Check if user already exists
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: validatedData.email },
-          { username: validatedData.username },
-        ],
-      },
-    });
+    // Look the EMAIL up first: it is the person's identity. A repeat sign-up must find their own account even if
+    // some other account happens to hold the username they typed this time.
+    const byEmail = await prisma.user.findFirst({ where: { email: validatedData.email } });
+    const existingUser = byEmail || (await prisma.user.findFirst({ where: { username: validatedData.username } }));
     
     if (existingUser) {
       // Sign-up that is repeated (a slow phone, a page that errored after the account was saved) must never lock a

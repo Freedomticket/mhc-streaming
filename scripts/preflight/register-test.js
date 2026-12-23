@@ -7,7 +7,7 @@ const users = []; let seq = 0;
 const fake = {
   user: {
     count: async ({ where }) => users.filter((u) => u.personKey === where.personKey).length,
-    findFirst: async ({ where }) => users.find((u) => where.OR.some((c) => Object.entries(c).every(([k, v]) => u[k] === v))) || null,
+    findFirst: async ({ where }) => users.find((u) => (where.OR || [where]).some((c) => Object.entries(c).every(([k, v]) => u[k] === v))) || null,
     create: async ({ data }) => { const u = { id: 'u' + ++seq, role: 'USER', createdAt: new Date(), avatar: null, ...data }; delete u.subscription; users.push(u); return u; },
   },
   founderApplication: { findUnique: async () => null },
@@ -46,6 +46,8 @@ const s = A.listen(0);
   ok('the retry response never carries the password hash', !/passwordHash|\$2[aby]\$/.test(JSON.stringify(r.j)));
   r = await reg({ username: 'differentname', email: ' First@Example.com', password: pw });
   ok('RETRY with a changed username and a stray capital still signs them in', r.s === 200 && r.j.data.user.username === 'firstartist' && users.length === before);
+  r = await reg({ username: 'secondartist', email: 'first@example.com', password: pw });
+  ok('RETRY finds their own account by email even when the username they typed belongs to someone else', r.s === 200 && r.j.data.user.email === 'first@example.com');
   r = await reg({ username: 'firstartist', email: 'someone.else@example.com', password: pw });
   ok('a different email with a taken username is still refused (password alone proves nothing)', r.s === 409);
   r = await reg({ username: 'freshname', email: 'brand.new@example.com', password: pw });
