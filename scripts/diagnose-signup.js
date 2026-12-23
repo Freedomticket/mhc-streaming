@@ -58,6 +58,16 @@ const why = (e) => [e && e.name, e && e.code, e && e.message && String(e.message
     say(true, 'saving the last-login time works');
     const back = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { passwordHash: true } });
     say(!!back && (await bcrypt.compare(password, back.passwordHash)), 'login would find the account and accept the password');
+    // Now the same login, over HTTP, the way the website does it: straight to this service, then through the gateway.
+    const tryLogin = async (label, url) => {
+      try {
+        const r = await fetch(url + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }), signal: AbortSignal.timeout(25000) });
+        const txt = (await r.text()).replace(/"(accessToken|refreshToken)":"[^"]+"/g, '"$1":"(hidden)"').slice(0, 400);
+        say(r.status === 200, label + ' login answered ' + r.status, txt);
+      } catch (e) { say(false, label + ' login could not be reached', why(e)); }
+    };
+    await tryLogin('DIRECT to this service (port ' + (process.env.PORT || 10000) + ')', 'http://127.0.0.1:' + (process.env.PORT || 10000));
+    await tryLogin('THROUGH the gateway', process.env.DIAG_GATEWAY || 'https://mhc-api-gateway.onrender.com');
   } catch (e) { say(false, 'THIS STEP FAILED', why(e)); }
   finally {
     if (userId) {
@@ -67,4 +77,5 @@ const why = (e) => [e && e.name, e && e.code, e && e.message && String(e.message
     await prisma.$disconnect().catch(() => {});
   }
   console.log('\nDone. Send me everything printed above.');
+  process.exit(0);
 })();
