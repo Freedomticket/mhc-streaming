@@ -44,7 +44,7 @@ export default function LoginPage() {
       if (!err.response) {
         setError('Cannot reach server. Please check your connection or try again later.')
       } else if (err.response.status >= 500) {
-        setError(`Server error (${err.response.status}). Please try again later.`)
+        setError(`Server error (${err.response.status}). ${err.response?.data?.error?.message || ''} Please try again later.`)
       } else {
         setError(err.response?.data?.message || err.response?.data?.error?.message || 'Login failed. Please try again.')
       }

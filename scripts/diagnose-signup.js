@@ -52,6 +52,10 @@ const why = (e) => [e && e.name, e && e.code, e && e.message && String(e.message
     say(true, 'saving a new account works');
     const t = jwtUtil.generateTokens({ userId: u.id, email: u.email, role: u.role });
     say(!!(t.accessToken && t.refreshToken), 'sign-in tokens can be made');
+    const full = await prisma.user.findUnique({ where: { id: u.id }, select: { id: true, email: true, username: true, displayName: true, avatar: true, role: true, realm: true, isFounder: true, createdAt: true, bio: true, subscription: { select: { tier: true, status: true } } } });
+    say(!!full, 'the full account record (what the dashboard asks for) can be read');
+    await prisma.user.update({ where: { id: u.id }, data: { lastLoginAt: new Date() } });
+    say(true, 'saving the last-login time works');
     const back = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { passwordHash: true } });
     say(!!back && (await bcrypt.compare(password, back.passwordHash)), 'login would find the account and accept the password');
   } catch (e) { say(false, 'THIS STEP FAILED', why(e)); }

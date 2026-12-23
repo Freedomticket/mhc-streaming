@@ -333,10 +333,11 @@ router.post('/login', strictAuthLimiter, async (req, res) => {
     }
     
     console.error('Login error:', error);
+    const diag = [error?.name, error?.code].filter(Boolean).join(' ');
     res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
       errorResponse({
         code: ERROR_CODES.INTERNAL_ERROR,
-        message: 'Failed to login',
+        message: 'Failed to login' + (diag ? ' [' + diag + ']' : ''),
       })
     );
   }
