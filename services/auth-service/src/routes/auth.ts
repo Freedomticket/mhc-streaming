@@ -237,10 +237,12 @@ router.post('/register', strictAuthLimiter, async (req, res) => {
     }
     
     console.error('Registration error:', error);
+    // Safe diagnostic: error type and database code only (never the message, which can contain data).
+    const diag = [error?.name, error?.code].filter(Boolean).join(' ');
     res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
       errorResponse({
         code: ERROR_CODES.INTERNAL_ERROR,
-        message: 'Failed to register user',
+        message: 'Failed to register user' + (diag ? ' [' + diag + ']' : ''),
       })
     );
   }

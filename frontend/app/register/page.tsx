@@ -63,7 +63,7 @@ export default function RegisterPage() {
       if (!err.response) {
         setError('Cannot reach server. Please check your connection or try again later.')
       } else if (err.response.status >= 500) {
-        setError(`Server error (${err.response.status}). Please try again later.`)
+        setError(`Server error (${err.response.status}). ${err.response?.data?.error?.message || ''} Please try again later.`)
       } else {
         setError((serverProblem(err.response?.data) || 'Registration failed. Please try again.') + ' (code ' + err.response.status + (err.response?.data?.error?.code ? ' ' + err.response.data.error.code : '') + ')')
       }
