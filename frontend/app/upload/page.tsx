@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 
 type Part = 'human' | 'ai' | 'mixed'
 type AiStatus = 'human' | 'ai_assisted' | 'ai_generated'
@@ -117,7 +118,7 @@ export default function UploadPage() {
     } catch (err: any) {
       const c = err.response?.data?.code
       if (c === 'FILE_REJECTED' || c === 'ACCOUNT_UNDER_REVIEW') { router.push('/account-review'); return }
-      setError(err.response?.data?.error || err.response?.data?.message || 'Upload failed. Please try again.')
+      setError(apiErrorText(err, 'Upload failed. Please try again.'))
     } finally {
       setUploading(false)
     }

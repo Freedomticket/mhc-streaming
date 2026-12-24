@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 import { FEES_SHORT } from '@/src/lib/fees'
 
 const METHODS = [
@@ -38,7 +39,7 @@ export default function ApplyPage() {
       setStatus(r.data.status); setNotes(r.data.notes || [])
     } catch (err: any) {
       if (err.response?.status === 401) setNeedsLogin(true)
-      setError(err.response?.data?.error || 'Could not send your application. Try again.')
+      setError(apiErrorText(err, 'Could not send your application. Try again.'))
     } finally { setBusy(false) }
   }
 

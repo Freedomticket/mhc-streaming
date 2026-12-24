@@ -49,4 +49,8 @@ ok('nothing to say gives null', serverProblem({}) === null && serverProblem(unde
   ok('Settings uses the site header and the Dashboard look (no old private top bar or red card style)', !/<nav/.test(st) && !/card-inferno/.test(st) && /#0a0a0a/.test(st));
   ok('Account page calls change-password and verify-email', /api\/auth\/change-password/.test(acct) && /api\/auth\/verify-email\/send/.test(acct));
   ok('Profile page saves through the profile endpoint', /api\.patch\('\/api\/auth\/profile'/.test(prof)); }
+{ const fs = require('fs'), pa = require('path'), R = process.env.ROOT || process.cwd();
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === 'node_modules' || e.name === '.next' ? [] : walk(pa.join(d, e.name))) : /\.tsx$/.test(e.name) ? [pa.join(d, e.name)] : []);
+  const bad = walk(pa.join(R, 'frontend/app')).filter((f) => /setError\([^\n]*data\??\.error\s*\|\|/.test(fs.readFileSync(f, 'utf8'))).map((f) => pa.relative(R, f));
+  ok('no page puts the raw API error into the screen (an {code, message} object crashes React): ' + bad.join(','), bad.length === 0); }
 console.log('signup fails=', fails); process.exit(fails ? 1 : 0);

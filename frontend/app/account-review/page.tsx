@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 
 // Shown to a creator whose account is under review. It says nothing about files or rules; a person reads what they write.
 export default function AccountReview() {
@@ -21,7 +22,7 @@ export default function AccountReview() {
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError('')
     try { const r = await api.post('/api/media/safety/appeal', { message }); setDone(r.data.data.message) }
-    catch (err: any) { setError(err.response?.data?.error?.message || err.response?.data?.error || 'Could not send. Try again.') }
+    catch (err: any) { setError(apiErrorText(err, 'Could not send. Try again.')) }
     finally { setBusy(false) }
   }
 

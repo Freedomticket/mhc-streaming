@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 import { TrackRow, TrackItem } from '@/app/components/TrackRow'
 import { downloadTrack } from '@/src/lib/download'
 
@@ -30,7 +31,7 @@ export default function LibraryPage() {
       api.get('/api/payments/purchases/mine').then(({ data }) => setBought(data.data?.purchases || [])).catch(() => {})
     } catch (err: any) {
       if (err.response?.status === 401) setNeedsLogin(true)
-      else setError(err.response?.data?.error || 'Could not load your library.')
+      else setError(apiErrorText(err, 'Could not load your library.'))
     } finally {
       setLoading(false)
     }
@@ -46,13 +47,13 @@ export default function LibraryPage() {
       setName('')
       await load()
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Could not create the playlist.')
+      setError(apiErrorText(err, 'Could not create the playlist.'))
     }
   }
 
   const unlike = async (id: string) => {
     try { await api.delete(`/api/media/library/tracks/${id}`); await load() }
-    catch (err: any) { setError(err.response?.data?.error || 'Could not update your library.') }
+    catch (err: any) { setError(apiErrorText(err, 'Could not update your library.')) }
   }
 
   const card = { display: 'block', padding: '16px', border: '1px solid #1a1a1a', background: '#080808', textDecoration: 'none', color: '#e8e0d0' } as const

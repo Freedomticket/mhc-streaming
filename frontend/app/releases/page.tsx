@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 import { FEES_SHORT } from '@/src/lib/fees'
 import { dollars } from '../components/BuyButton'
 
@@ -66,7 +67,7 @@ export default function ReleasesPage() {
   useEffect(() => { load() }, [load])
 
   const run = async (fn: () => Promise<unknown>) => {
-    try { await fn(); await load() } catch (err: any) { setError(err.response?.data?.error?.message || err.response?.data?.error || 'That did not work.') }
+    try { await fn(); await load() } catch (err: any) { setError(apiErrorText(err, 'That did not work.')) }
   }
 
   const createAlbum = (e: React.FormEvent) => {

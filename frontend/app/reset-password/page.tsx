@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 import { PageCard } from '../components/PageCard'
 
 function ResetForm() {
@@ -30,7 +31,7 @@ function ResetForm() {
       await api.post('/api/auth/reset-password', { token, password })
       setDone(true)
     } catch (err: any) {
-      setError(err?.response?.data?.error || 'Could not reset the password.')
+      setError(apiErrorText(err, 'Could not reset the password.'))
     } finally {
       setBusy(false)
     }

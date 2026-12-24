@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { api } from '@/src/lib/api'
+import { apiErrorText } from '@/src/lib/apiError'
 import { TrackRow, TrackItem } from '@/app/components/TrackRow'
 
 interface PlaylistInfo { id: string; name: string; description: string | null; isPublic: boolean; owner: string | null; isOwner: boolean; saved: boolean }
@@ -27,7 +28,7 @@ export default function PlaylistPage() {
       setError('')
     } catch (err: any) {
       if (err.response?.status === 404 || err.response?.status === 400) setNotFound(true)
-      else setError(err.response?.data?.error || 'Could not load this playlist.')
+      else setError(apiErrorText(err, 'Could not load this playlist.'))
     }
   }, [id])
 
@@ -36,7 +37,7 @@ export default function PlaylistPage() {
   const run = async (fn: () => Promise<unknown>, after?: () => void) => {
     try { await fn(); if (after) after(); else await load() }
     catch (err: any) {
-      setError(err.response?.status === 401 ? 'Please sign in first.' : err.response?.data?.error || 'That did not work.')
+      setError(err.response?.status === 401 ? 'Please sign in first.' : apiErrorText(err, 'That did not work.'))
     }
   }
 
