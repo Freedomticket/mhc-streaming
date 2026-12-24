@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation'
 import { api } from '@/src/lib/api'
 import { apiErrorText } from '@/src/lib/apiError'
 
-const box: React.CSSProperties = { width: '100%', padding: '12px', background: '#111', color: '#e8e0d0', border: '1px solid #333', borderRadius: 8, fontSize: 16 }
+const box: React.CSSProperties = { width: '100%', padding: '12px', background: '#111', color: '#e8e0d0', border: '1px solid #333', borderRadius: 2, fontSize: 16 }
 const label: React.CSSProperties = { display: 'block', fontSize: 14, color: '#bbb', margin: '18px 0 6px' }
-const card: React.CSSProperties = { border: '1px solid #2a2a2a', borderRadius: 12, padding: 22, marginTop: 26, background: '#0a0a0a' }
+const card: React.CSSProperties = { border: '1px solid #1a1a1a', padding: 22, marginTop: 26, background: '#0a0a0a' }
 
 function passwordProblem(p: string): string | null {
   if (p.length < 12) return 'The new password must be at least 12 characters.'
@@ -88,12 +88,12 @@ export default function AccountSettingsPage() {
   const note = (m: { ok: boolean; text: string } | null) => m && (
     <p role="status" style={{ marginTop: 16, padding: '10px 14px', borderRadius: 8, border: `1px solid ${m.ok ? '#2f7d4f' : '#a33'}`, background: m.ok ? '#0f2418' : '#2a1010', color: m.ok ? '#9fe0b4' : '#f0b0b0' }}>{m.text}</p>
   )
-  const btn: React.CSSProperties = { marginTop: 20, padding: '12px 22px', background: '#c9a24a', color: '#000', border: 0, borderRadius: 8, fontWeight: 700, fontSize: 16, cursor: 'pointer' }
+  const btn: React.CSSProperties = { marginTop: 20, padding: '12px 22px', background: '#c9a84c', color: '#000', border: 0, borderRadius: 2, fontWeight: 700, fontSize: 16, cursor: 'pointer' }
 
   return (
     <main style={{ minHeight: '100vh', background: '#000', color: '#e8e0d0', padding: '48px 16px' }}>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
-        <p style={{ marginBottom: 20 }}><Link href="/settings" style={{ color: '#c9a24a' }}>&larr; Settings</Link></p>
+        <p style={{ marginBottom: 20 }}><Link href="/settings" style={{ color: '#c9a84c' }}>&larr; Settings</Link></p>
         <h1 style={{ fontSize: 30, marginBottom: 6 }}>Account</h1>
 
         <section style={card}>

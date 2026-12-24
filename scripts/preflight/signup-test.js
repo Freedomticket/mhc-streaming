@@ -46,6 +46,7 @@ ok('nothing to say gives null', serverProblem({}) === null && serverProblem(unde
   const missing = [...st.matchAll(/href="(\/[a-z][a-z0-9\/-]*)"/g)].map((m) => m[1]).filter((h) => !fs.existsSync(pa.join(R, 'frontend/app', h, 'page.tsx')));
   ok('every link on the Settings page goes to a page that exists (' + missing.join(',') + ')', missing.length === 0);
   const acct = fs.readFileSync(pa.join(R, 'frontend/app/settings/account/page.tsx'), 'utf8'), prof = fs.readFileSync(pa.join(R, 'frontend/app/settings/profile/page.tsx'), 'utf8');
+  ok('Settings uses the site header and the Dashboard look (no old private top bar or red card style)', !/<nav/.test(st) && !/card-inferno/.test(st) && /#0a0a0a/.test(st));
   ok('Account page calls change-password and verify-email', /api\/auth\/change-password/.test(acct) && /api\/auth\/verify-email\/send/.test(acct));
   ok('Profile page saves through the profile endpoint', /api\.patch\('\/api\/auth\/profile'/.test(prof)); }
 console.log('signup fails=', fails); process.exit(fails ? 1 : 0);
