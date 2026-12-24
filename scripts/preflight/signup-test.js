@@ -41,4 +41,11 @@ ok('nothing to say gives null', serverProblem({}) === null && serverProblem(unde
   { const cut = hd.indexOf('xl:hidden border-t'), act = hd.indexOf('<div className="flex items-center space-x-2 whitespace-nowrap">'), reg = hd.indexOf('href="/register"');
     ok('the sign-up button is in the always-visible part of the top bar (not behind the menu button)', act > 0 && reg > act && reg < cut); }
   ok('the top bar shows Sign Out (not Sign In) once signed in', /signedIn \?/.test(hd) && /Sign Out/.test(hd) && /access_token/.test(hd)); }
+{ const fs = require('fs'), pa = require('path'), R = process.env.ROOT || process.cwd();
+  const st = fs.readFileSync(pa.join(R, 'frontend/app/settings/page.tsx'), 'utf8');
+  const missing = [...st.matchAll(/href="(\/[a-z][a-z0-9\/-]*)"/g)].map((m) => m[1]).filter((h) => !fs.existsSync(pa.join(R, 'frontend/app', h, 'page.tsx')));
+  ok('every link on the Settings page goes to a page that exists (' + missing.join(',') + ')', missing.length === 0);
+  const acct = fs.readFileSync(pa.join(R, 'frontend/app/settings/account/page.tsx'), 'utf8'), prof = fs.readFileSync(pa.join(R, 'frontend/app/settings/profile/page.tsx'), 'utf8');
+  ok('Account page calls change-password and verify-email', /api\/auth\/change-password/.test(acct) && /api\/auth\/verify-email\/send/.test(acct));
+  ok('Profile page saves through the profile endpoint', /api\.patch\('\/api\/auth\/profile'/.test(prof)); }
 console.log('signup fails=', fails); process.exit(fails ? 1 : 0);

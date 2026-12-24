@@ -96,41 +96,18 @@ export default function SettingsPage() {
               </p>
             </Link>
 
-            {/* Notifications */}
-            <Link
-              href="/settings/notifications"
-              className="card-inferno hover:scale-105 transition-all cursor-pointer"
-            >
-              <div className="text-4xl mb-4">🔔</div>
-              <h3 className="text-xl font-display font-bold text-white mb-2">Notifications</h3>
-              <p className="text-sm text-purgatorio-mist">
-                Configure your notification preferences
-              </p>
-            </Link>
-
             {/* Privacy */}
             <Link
-              href="/settings/privacy"
+              href="/privacy"
               className="card-inferno hover:scale-105 transition-all cursor-pointer"
             >
               <div className="text-4xl mb-4">🔒</div>
-              <h3 className="text-xl font-display font-bold text-white mb-2">Privacy</h3>
+              <h3 className="text-xl font-display font-bold text-white mb-2">Privacy policy</h3>
               <p className="text-sm text-purgatorio-mist">
-                Control your privacy and data settings
+                How we handle your information
               </p>
             </Link>
 
-            {/* Content Preferences */}
-            <Link
-              href="/settings/preferences"
-              className="card-inferno hover:scale-105 transition-all cursor-pointer"
-            >
-              <div className="text-4xl mb-4">⚙️</div>
-              <h3 className="text-xl font-display font-bold text-white mb-2">Preferences</h3>
-              <p className="text-sm text-purgatorio-mist">
-                Customize your viewing and streaming experience
-              </p>
-            </Link>
           </div>
 
           {/* Danger Zone */}
@@ -141,12 +118,10 @@ export default function SettingsPage() {
                 <div>
                   <p className="text-white font-semibold">Delete Account</p>
                   <p className="text-sm text-purgatorio-mist">
-                    Permanently delete your account and all data
+                    Write to us from the email on your account and we will delete it. This cannot be undone.
                   </p>
                 </div>
-                <button className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors">
-                  Delete
-                </button>
+                <a href="mailto:support@mhclicensing.com?subject=Delete%20my%20account" className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors">Ask us to delete it</a>
               </div>
             </div>
           </div>
