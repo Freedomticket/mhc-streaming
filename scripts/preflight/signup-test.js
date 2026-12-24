@@ -38,5 +38,7 @@ ok('nothing to say gives null', serverProblem({}) === null && serverProblem(unde
 { const fs = require('fs'), pa = require('path'), R = process.env.ROOT || process.cwd();
   const lg = fs.readFileSync(pa.join(R, 'frontend/app/login/page.tsx'), 'utf8'), hd = fs.readFileSync(pa.join(R, 'frontend/app/components/Header.tsx'), 'utf8');
   ok('login has a show/hide password button', /showPassword \? 'text' : 'password'/.test(lg) && /Show password/.test(lg));
+  { const cut = hd.indexOf('xl:hidden border-t'), act = hd.indexOf('<div className="flex items-center space-x-2 whitespace-nowrap">'), reg = hd.indexOf('href="/register"');
+    ok('the sign-up button is in the always-visible part of the top bar (not behind the menu button)', act > 0 && reg > act && reg < cut); }
   ok('the top bar shows Sign Out (not Sign In) once signed in', /signedIn \?/.test(hd) && /Sign Out/.test(hd) && /access_token/.test(hd)); }
 console.log('signup fails=', fails); process.exit(fails ? 1 : 0);

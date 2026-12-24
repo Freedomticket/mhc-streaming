@@ -30,7 +30,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden 2xl:flex items-center space-x-5 whitespace-nowrap">
+          <nav className={`hidden ${signedIn ? '2xl:flex' : 'xl:flex'} items-center space-x-5 whitespace-nowrap`}>
             <Link href="/browse" className="link-inferno text-sm font-semibold">
               Browse
             </Link>
@@ -55,30 +55,39 @@ export default function Header() {
             <Link href="/albums" className="link-inferno text-sm font-semibold">
               Albums
             </Link>
-            <Link href="/library" className="link-inferno text-sm font-semibold">
-              Library
-            </Link>
-            <Link href="/dashboard" className="link-inferno text-sm font-semibold">
-              Dashboard
-            </Link>
-            <Link href="/my-support" className="link-inferno text-sm font-semibold">
-              My Support
-            </Link>
+            {signedIn && (
+              <>
+                <Link href="/library" className="link-inferno text-sm font-semibold">
+                  Library
+                </Link>
+                <Link href="/dashboard" className="link-inferno text-sm font-semibold">
+                  Dashboard
+                </Link>
+                <Link href="/my-support" className="link-inferno text-sm font-semibold">
+                  My Support
+                </Link>
+              </>
+            )}
           </nav>
 
+          <div className="flex items-center space-x-2">
+
           {/* Desktop Actions */}
-          <div className="hidden 2xl:flex items-center space-x-3 whitespace-nowrap">
+          <div className="flex items-center space-x-2 whitespace-nowrap">
             {signedIn ? (
               <button type="button" onClick={signOut} className="btn-secondary-inferno">
                 Sign Out
               </button>
             ) : (
               <>
-                <Link href="/login" className="btn-secondary-inferno">
-                  Sign In
-                </Link>
+                <span className="hidden sm:block">
+                  <Link href="/login" className="btn-secondary-inferno">
+                    Sign In
+                  </Link>
+                </span>
                 <Link href="/register" className="btn-inferno">
-                  Start Creating
+                  <span className="sm:hidden">Sign Up</span>
+                  <span className="hidden sm:inline">Start Creating</span>
                 </Link>
               </>
             )}
@@ -87,7 +96,7 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="2xl:hidden text-white p-2 hover:text-paradiso-gold transition-colors"
+            className={`${signedIn ? '2xl:hidden' : 'xl:hidden'} text-white p-2 hover:text-paradiso-gold transition-colors`}
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? (
@@ -100,6 +109,7 @@ export default function Header() {
               </svg>
             )}
           </button>
+          </div>
         </div>
       </div>
 
